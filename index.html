@@ -55,6 +55,9 @@
     <button type="button" class="desk" role="tab" data-desk="marketing" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">📣</span><b>التسويق</b><span class="desk-count"></span>
     </button>
+    <button type="button" class="desk" role="tab" data-desk="social" aria-selected="false">
+      <span class="desk-icon" aria-hidden="true">📱</span><b>السوشيال</b><span class="desk-count" id="count-social"></span>
+    </button>
     <button type="button" class="desk" role="tab" data-desk="check" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">🔍</span><b>فحص المتجر</b><span class="desk-count" id="count-check"></span>
     </button>
@@ -235,6 +238,143 @@
     </div>
   </section>
 
+  <!-- ============ السوشيال (فيسبوك وتيكتوك) ============ -->
+  <section class="desk-panel" id="desk-social" hidden>
+    <div class="card">
+      <h1>السوشيال</h1>
+      <p class="muted">صور وكابشن وأفكار وجدول لصفحات Salah Group. بتنزّل وبتنشر إنت.</p>
+      <div class="social-links">
+        <a class="btn btn-fb" id="sl-fb" href="#" target="_blank" rel="noopener" hidden>فيسبوك</a>
+        <a class="btn btn-tt" id="sl-tt" href="#" target="_blank" rel="noopener" hidden>تيكتوك</a>
+        <a class="btn btn-outline btn-sm" href="https://business.facebook.com/latest/home" target="_blank" rel="noopener">Meta Business Suite</a>
+        <a class="btn btn-outline btn-sm" href="https://www.tiktok.com/tiktokstudio" target="_blank" rel="noopener">TikTok Studio</a>
+      </div>
+      <details class="links-edit" id="links-edit">
+        <summary>حط روابط صفحاتك</summary>
+        <label class="f" for="link-fb">رابط صفحة فيسبوك</label>
+        <input type="url" class="office-input" id="link-fb" dir="ltr" placeholder="https://facebook.com/..." autocomplete="off">
+        <label class="f" for="link-tt">رابط حساب تيكتوك</label>
+        <input type="url" class="office-input" id="link-tt" dir="ltr" placeholder="https://tiktok.com/@..." autocomplete="off">
+        <button type="button" class="btn btn-outline" id="links-save">احفظ الروابط</button>
+      </details>
+    </div>
+
+    <div class="tabs tabs-4" role="tablist" aria-label="شغل السوشيال">
+      <button type="button" role="tab" data-stab="images" aria-selected="true">صور</button>
+      <button type="button" role="tab" data-stab="captions" aria-selected="false">كابشن</button>
+      <button type="button" role="tab" data-stab="ideas" aria-selected="false">أفكار تيكتوك</button>
+      <button type="button" role="tab" data-stab="plan" aria-selected="false">الجدول</button>
+    </div>
+
+    <!-- صور جاهزة -->
+    <div class="card stab" id="stab-images">
+      <h2>صورة جاهزة للنشر</h2>
+      <label class="f" for="img-type">شو بدك بالصورة؟</label>
+      <select class="office-select" id="img-type">
+        <option value="ushare">أسعار اليوشير</option>
+        <option value="alfa">كروت ألفا</option>
+        <option value="touch">كروت تاتش</option>
+        <option value="weekly">باقات أسبوعية</option>
+        <option value="gift">Alfa Gift</option>
+        <option value="offers">العروض</option>
+        <option value="shop">تعريف بالمحل</option>
+        <option value="custom">رسالة من عندك</option>
+      </select>
+      <div id="img-custom" hidden>
+        <label class="f" for="img-title">العنوان</label>
+        <input type="text" class="office-input" id="img-title" maxlength="40" placeholder="مثلاً: وصلت كفرات جديدة!" autocomplete="off">
+        <label class="f" for="img-text">النص</label>
+        <textarea class="out-box" id="img-text" rows="3" maxlength="240" placeholder="مثلاً: كفرات iPhone 13 و 14 بكل الألوان. مرقوا لعنا!"></textarea>
+      </div>
+      <label class="f" for="img-format">الحجم</label>
+      <div class="chips-row" role="group" aria-label="حجم الصورة" id="img-format">
+        <button type="button" class="chip-btn" data-format="story" aria-pressed="true">ستوري وتيكتوك</button>
+        <button type="button" class="chip-btn" data-format="post" aria-pressed="false">بوست فيسبوك</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="img-canvas" width="1080" height="1920" aria-label="معاينة الصورة"></canvas>
+      </div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary btn-xl" id="img-download">نزّل الصورة</button>
+        <button type="button" class="btn btn-outline" id="img-share" hidden>شارك الصورة</button>
+      </div>
+    </div>
+
+    <!-- كابشن وهاشتاغات -->
+    <div class="card stab" id="stab-captions" hidden>
+      <h2>كابشن وهاشتاغات</h2>
+      <label class="f" for="cap-platform">لوين؟</label>
+      <div class="chips-row" role="group" aria-label="المنصة" id="cap-platform">
+        <button type="button" class="chip-btn" data-platform="fb" aria-pressed="true">فيسبوك</button>
+        <button type="button" class="chip-btn" data-platform="tt" aria-pressed="false">تيكتوك</button>
+      </div>
+      <label class="f" for="cap-type">عن شو؟</label>
+      <select class="office-select" id="cap-type">
+        <option value="ushare">اليوشير</option>
+        <option value="cards">كروت ألفا وتاتش</option>
+        <option value="bundles">باقات الإنترنت</option>
+        <option value="covers">الكفرات</option>
+        <option value="accessories">الأكسسوارات</option>
+        <option value="offers">العروض</option>
+        <option value="shop">تعريف بالمحل</option>
+        <option value="activate">كيف تفعّل اليوشير</option>
+      </select>
+      <label class="f" for="cap-out">الكابشن</label>
+      <textarea class="out-box" id="cap-out" rows="10"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="cap-out">نسخ الكابشن</button>
+        <button type="button" class="btn btn-outline" id="cap-again">صياغة تانية</button>
+      </div>
+    </div>
+
+    <!-- أفكار تيكتوك -->
+    <div class="stab" id="stab-ideas" hidden>
+      <div class="card">
+        <h2>أفكار فيديوهات تيكتوك</h2>
+        <p class="muted">كل فكرة فيها شو تصوّر وشو تحكي وشو تكتب. فيديو قصير (15 لـ 30 ثانية) بيمشي أحسن.</p>
+        <div class="chips-row" role="group" aria-label="فرز الأفكار">
+          <button type="button" class="chip-btn" data-ifilter="todo" aria-pressed="true">لسا</button>
+          <button type="button" class="chip-btn" data-ifilter="done" aria-pressed="false">صوّرتها</button>
+        </div>
+      </div>
+      <ul class="idea-list" id="idea-list"></ul>
+    </div>
+
+    <!-- جدول النشر -->
+    <div class="stab" id="stab-plan" hidden>
+      <form class="card" id="plan-form" novalidate>
+        <h2>زيد عالجدول</h2>
+        <label class="f" for="plan-title">شو بدك تنشر؟</label>
+        <input type="text" class="office-input" id="plan-title" maxlength="100" placeholder="مثلاً: ستوري أسعار اليوشير" autocomplete="off">
+        <div class="plan-row">
+          <div>
+            <label class="f" for="plan-date">إيمتى؟</label>
+            <input type="date" class="office-input" id="plan-date">
+          </div>
+          <div>
+            <label class="f" for="plan-where">وين؟</label>
+            <select class="office-select" id="plan-where">
+              <option value="both">فيسبوك وتيكتوك</option>
+              <option value="fb">فيسبوك</option>
+              <option value="tt">تيكتوك</option>
+            </select>
+          </div>
+        </div>
+        <p class="err" id="plan-err" hidden></p>
+        <div class="stack">
+          <button type="submit" class="btn btn-primary">زيد</button>
+          <button type="button" class="btn btn-outline" id="plan-suggest">اقترحلي خطة أسبوع</button>
+        </div>
+      </form>
+      <div class="card">
+        <h2>الجاي</h2>
+        <div id="plan-list"></div>
+        <p class="muted center" id="plan-empty">ما في شي بالجدول. زيد شي، أو اكبس "اقترحلي خطة أسبوع".</p>
+        <button type="button" class="text-link" id="plan-clear-done" hidden>امحي يلي انتشروا</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ فحص المتجر ============ -->
   <section class="desk-panel" id="desk-check" hidden>
     <div class="card">
@@ -394,6 +534,7 @@
 <script src="assets/js/admin.js"></script>
 <script src="assets/js/office.js"></script>
 <script src="assets/js/customers.js"></script>
+<script src="assets/js/social.js"></script>
 <script src="assets/js/lock.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // بيخلّي المكتب يشتغل متل تطبيق، ويفتح حتى لو النت ضعيف.
 // دايماً منجرّب النت أول (حتى تطلع آخر نسخة)، وإذا ما في نت منفتح النسخة المحفوظة.
 // أسعار ومنتجات التطبيق (firestore) ما منحفظها: لازم تكون دايماً جديدة.
-var CACHE = "salah-office-v2";
+var CACHE = "salah-office-v3";
 var SHELL = [
   "./",
   "./assets/css/style.css",
@@ -10,6 +10,7 @@ var SHELL = [
   "./assets/js/admin.js",
   "./assets/js/office.js",
   "./assets/js/customers.js",
+  "./assets/js/social.js",
   "./assets/js/lock.js",
   "./assets/img/logo.jpg"
 ];

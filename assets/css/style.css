@@ -1047,3 +1047,57 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .entry.pay b { color: var(--ok); }
 .cv-manage { display: flex; flex-direction: column; gap: 4px; }
 #entry-form.pay-mode #entry-submit { background: var(--ok); box-shadow: 0 6px 18px rgba(18,122,58,.28); }
+
+/* ================= السوشيال ================= */
+.social-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.social-links .btn { width: auto; flex: 1 1 140px; min-height: 48px; font-size: 15px; }
+.btn-fb { background: #1877f2; color: #fff; }
+.btn-tt { background: #111; color: #fff; }
+.links-edit summary { cursor: pointer; font-weight: 700; color: var(--red); min-height: 44px; display: flex; align-items: center; }
+.links-edit[open] summary { margin-bottom: 8px; }
+
+.tabs.tabs-4 { grid-template-columns: repeat(4, 1fr); }
+.tabs.tabs-4 button { font-size: 14px; padding: 0 4px; }
+
+.canvas-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  margin: 6px 0 14px;
+  display: flex;
+  justify-content: center;
+}
+.canvas-wrap canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+}
+
+.idea-list { list-style: none; margin: 0; padding: 0; }
+.idea h3 { margin: 0 0 8px; font-size: 18px; }
+.idea p { margin: 0 0 6px; font-size: 15px; }
+.idea p b { color: var(--red); }
+.idea-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.idea-actions .btn-sm { min-height: 42px; font-size: 14px; }
+
+.plan-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plan-day { font-size: 15px; margin: 14px 0 2px; color: var(--muted); }
+.plan-day.today { color: var(--red); }
+.plan-day.late { color: #b45309; }
+.plan-where {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plan-where.where-fb { background: #e7f0fe; color: #1877f2; }
+.plan-where.where-tt { background: #eee; color: #111; }

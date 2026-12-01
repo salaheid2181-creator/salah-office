@@ -207,24 +207,41 @@
     };
   }
 
-  function tplSteps() {
-    var steps = [
-      { icon: "🔗", title: "اكبس عالرابط", text: "يلي منبعتلك ياه عالواتساب" },
-      { icon: "👆", title: "اكبس الزر الأحمر", text: "\"فعّل يوشير هلّق\"" },
-      { icon: "✉️", title: "اكبس إرسال", text: "بالرسائل، وخلصنا!" }
-    ];
+  // خطوات: تفعيل اليوشير، أو إلغاء اليوشير القديم
+  var STEPS = {
+    activate: {
+      title: "⚡ فعّل اليوشير", sub: "بكبسة وحدة!", done: "✅ صار عندك إنترنت!", tap: 1,
+      steps: [
+        { icon: "🔗", title: "اكبس عالرابط", text: "يلي منبعتلك ياه عالواتساب" },
+        { icon: "👆", title: "اكبس الزر الأحمر", text: "\"فعّل يوشير هلّق\"" },
+        { icon: "✉️", title: "اكبس إرسال", text: "بالرسائل، وخلصنا!" }
+      ]
+    },
+    cancel: {
+      title: "❌ ألغي اليوشير القديم", sub: "قبل ما تاخد يوشير جديد", done: "✅ انلغى! هلّق خود يوشير جديد", tap: 0,
+      steps: [
+        { icon: "📞", title: "اطلب هالكود واكبس اتصال", text: "*111*7*2*1*2#", code: true },
+        { icon: "💬", title: "بتطلعلك رسالة من ألفا", text: "فيها كلمة Confirm" },
+        { icon: "✉️", title: "اكتب الرقم يلي جنب Confirm", text: "واكبس إرسال (Send)" }
+      ]
+    }
+  };
+
+  function tplSteps(kind) {
+    var cfg = STEPS[kind] || STEPS.activate;
+    var steps = cfg.steps;
     var dur = 12.5;
     return {
       dur: dur,
       draw: function (t) {
         background(t);
         header(t);
-        var y0 = (format === "story" ? 430 : 240) * U;
-        textIn("⚡ فعّل اليوشير", W / 2, y0, { p: prog(t, 0.9, 0.6), size: (format === "story" ? 96 : 76) * U });
-        textIn("بكبسة وحدة!", W / 2, y0 + 105 * U, { p: prog(t, 1.3, 0.6), size: (format === "story" ? 80 : 62) * U, color: "#e6c587" });
+        var y0 = (format === "story" ? 430 : 225) * U;
+        textIn(cfg.title, W / 2, y0, { p: prog(t, 0.9, 0.6), size: (format === "story" ? 96 : 76) * U });
+        textIn(cfg.sub, W / 2, y0 + 105 * U, { p: prog(t, 1.3, 0.6), size: (format === "story" ? 80 : 62) * U, color: "#e6c587" });
 
-        var top = y0 + (format === "story" ? 220 : 170) * U;
-        var ch = (format === "story" ? 220 : 150) * U, gap = (format === "story" ? 40 : 22) * U;
+        var top = y0 + (format === "story" ? 220 : 150) * U;
+        var ch = (format === "story" ? 220 : 124) * U, gap = (format === "story" ? 40 : 16) * U;
         steps.forEach(function (s, i) {
           var p = prog(t, 2.2 + i * 1.6, 0.7);
           if (p <= 0) return;
@@ -245,20 +262,31 @@
           // النص
           ctx.textAlign = "right"; ctx.fillStyle = "#1a1a1a";
           var tx = W - 70 * U - 80 * U - 2 * r;
-          fit(s.title, 800, ch * 0.24, tx - 200 * U);
+          var room = tx - 270 * U; // مسافة للأيقونة عالشمال
+          fit(s.title, 800, ch * 0.24, room);
           ctx.fillText(s.title, tx, y + ch * 0.38);
-          ctx.fillStyle = "#5f5f66";
-          fit(s.text, 600, ch * 0.16, tx - 200 * U);
-          ctx.fillText(s.text, tx, y + ch * 0.7);
+          if (s.code) {
+            // الكود: كبير وأحمر، ومن الشمال لليمين متل ما بينكتب عالتلفون
+            ctx.save();
+            ctx.direction = "ltr";
+            ctx.fillStyle = "#c4001a";
+            fit(s.text, 800, ch * 0.24, room);
+            ctx.fillText(s.text, tx, y + ch * 0.72);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = "#5f5f66";
+            fit(s.text, 600, ch * 0.16, room);
+            ctx.fillText(s.text, tx, y + ch * 0.7);
+          }
           // الأيقونة
           ctx.textAlign = "center";
           ctx.font = font(400, ch * 0.4);
           ctx.fillText(s.icon, 70 * U + 110 * U, y + ch / 2 + 6 * U);
           ctx.restore();
 
-          // كبسة إصبع عالزر الأحمر (الخطوة 2)
-          if (i === 1) {
-            var tp = prog(t, 2.2 + 1.6 + 0.8, 0.8);
+          // كبسة إصبع (عالزر الأحمر بالتفعيل، وعالاتصال بالإلغاء)
+          if (i === cfg.tap) {
+            var tp = prog(t, 2.2 + i * 1.6 + 0.8, 0.8);
             if (tp > 0 && tp < 1) {
               ctx.save();
               ctx.strokeStyle = "rgba(226,0,26," + (1 - tp) + ")";
@@ -272,7 +300,7 @@
         // ✅ خلصنا
         var dp = prog(t, 7.4, 0.7);
         if (dp > 0) {
-          var dy = top + 3 * (ch + gap) + (format === "story" ? 90 : 40) * U;
+          var dy = top + 3 * (ch + gap) + (format === "story" ? 90 : 34) * U;
           ctx.save();
           var e2 = easeBack(dp);
           ctx.globalAlpha = clamp(dp * 1.5);
@@ -280,7 +308,8 @@
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = "#4ade80";
           ctx.font = font(800, (format === "story" ? 84 : 60) * U);
-          ctx.fillText("✅ صار عندك إنترنت!", 0, 0);
+          fit(cfg.done, 800, (format === "story" ? 84 : 52) * U, W - 140 * U);
+          ctx.fillText(cfg.done, 0, 0);
           ctx.restore();
         }
         cta(t, 8.6);
@@ -444,7 +473,8 @@
   function currentTemplate() {
     var tpl = $("vid-template").value;
     if (tpl === "prices") return tplPrices($("vid-prices").value);
-    if (tpl === "steps") return tplSteps();
+    if (tpl === "steps") return tplSteps("activate");
+    if (tpl === "cancel") return tplSteps("cancel");
     if (tpl === "intro") return tplIntro();
     if (tpl === "product") {
       var v = $("vid-product").value.split("#");

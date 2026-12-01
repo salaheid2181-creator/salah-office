@@ -43,6 +43,9 @@
     <button type="button" class="desk" role="tab" data-desk="ushare" aria-selected="true">
       <span class="desk-icon" aria-hidden="true">📶</span><b>اليوشير</b><span class="desk-count" id="count-ushare"></span>
     </button>
+    <button type="button" class="desk" role="tab" data-desk="customers" aria-selected="false">
+      <span class="desk-icon" aria-hidden="true">📒</span><b>الزبائن والديون</b><span class="desk-count" id="count-customers"></span>
+    </button>
     <button type="button" class="desk" role="tab" data-desk="tasks" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">📋</span><b>المهام</b><span class="desk-count" id="count-tasks"></span>
     </button>
@@ -266,6 +269,97 @@
     </div>
   </section>
 
+  <!-- ============ الزبائن والديون ============ -->
+  <section class="desk-panel" id="desk-customers" hidden>
+
+    <!-- اللائحة -->
+    <div id="cust-home">
+      <div class="card">
+        <h1>دفتر الزبائن والديون</h1>
+        <p class="muted">زبائنك، ومين عليه دين وقديش. محفوظ عهالتلفون.</p>
+        <div class="log-stats" id="cust-stats"></div>
+        <button type="button" class="btn btn-primary" id="cust-new-btn">+ زبون جديد</button>
+      </div>
+
+      <form class="card" id="cust-form" novalidate hidden>
+        <h2 id="cust-form-title">زبون جديد</h2>
+        <label class="f" for="cust-name">الاسم</label>
+        <input type="text" class="office-input" id="cust-name" maxlength="60" autocomplete="off" placeholder="مثلاً: أبو علي">
+        <label class="f" for="cust-phone">الرقم <span class="opt">(اختياري، للواتساب)</span></label>
+        <input type="tel" class="office-input" id="cust-phone" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="03123456" dir="ltr">
+        <label class="f" for="cust-note">ملاحظة <span class="opt">(اختياري)</span></label>
+        <input type="text" class="office-input" id="cust-note" maxlength="120" autocomplete="off" placeholder="مثلاً: جار المحل">
+        <p class="err" id="cust-err" hidden></p>
+        <div class="stack">
+          <button type="submit" class="btn btn-primary">احفظ</button>
+          <button type="button" class="btn btn-outline" id="cust-cancel">إلغاء</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <div class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input type="search" id="cust-search" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر على زبون" autocomplete="off">
+        </div>
+        <div class="chips-row" role="group" aria-label="فرز الزبائن">
+          <button type="button" class="chip-btn" data-cfilter="debt" aria-pressed="true">عليهن دين</button>
+          <button type="button" class="chip-btn" data-cfilter="all" aria-pressed="false">كل الزبائن</button>
+        </div>
+        <ul class="cust-list" id="cust-list"></ul>
+        <p class="muted center" id="cust-empty"></p>
+      </div>
+    </div>
+
+    <!-- صفحة زبون -->
+    <div id="cust-view" hidden>
+      <button type="button" class="text-link back-link" id="cust-back">→ رجوع للائحة</button>
+      <div class="card">
+        <h1 id="cv-name"></h1>
+        <p class="muted" id="cv-sub"></p>
+        <div class="balance" id="cv-balance"></div>
+        <div class="cv-actions">
+          <a class="btn btn-wa" id="cv-remind" href="#" target="_blank" rel="noopener">ذكّرو عالواتساب</a>
+          <a class="btn btn-outline" id="cv-call" href="#">اتصل</a>
+        </div>
+      </div>
+
+      <form class="card" id="entry-form" novalidate>
+        <div class="tabs" role="group" aria-label="نوع الحركة">
+          <button type="button" id="entry-debt" aria-pressed="true">دين جديد</button>
+          <button type="button" id="entry-pay" aria-pressed="false">دفعة</button>
+        </div>
+        <label class="f" for="entry-amount">المبلغ</label>
+        <div class="amount-row">
+          <input type="text" class="office-input" id="entry-amount" inputmode="decimal" autocomplete="off" placeholder="مثلاً 500000" dir="ltr">
+          <select class="office-select" id="entry-cur" aria-label="العملة">
+            <option value="LBP">ل.ل.</option>
+            <option value="USD">$</option>
+          </select>
+        </div>
+        <label class="f" for="entry-note">شو هوي؟ <span class="opt">(اختياري)</span></label>
+        <input type="text" class="office-input" id="entry-note" maxlength="120" autocomplete="off" placeholder="مثلاً: يوشير 22 جيجا">
+        <p class="err" id="entry-err" hidden></p>
+        <button type="submit" class="btn btn-primary btn-xl" id="entry-submit">سجّل الدين</button>
+      </form>
+
+      <div class="card">
+        <h2>الحركات</h2>
+        <ul class="entry-list" id="entry-list"></ul>
+        <p class="muted center" id="entry-empty">لسا ما في حركات.</p>
+      </div>
+
+      <div class="card" id="cv-ushare-box" hidden>
+        <h2>يوشيرات هالزبون</h2>
+        <ul class="entry-list" id="cv-ushare"></ul>
+      </div>
+
+      <div class="card cv-manage">
+        <button type="button" class="btn btn-outline" id="cv-edit">عدّل الاسم والرقم</button>
+        <button type="button" class="text-link" id="cv-delete">امحي الزبون</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ مكاتب الموظفين ============ -->
   <section class="card staff">
     <h2>🪑 مكاتب الموظفين</h2>
@@ -299,6 +393,7 @@
 <script src="assets/js/appdata.js"></script>
 <script src="assets/js/admin.js"></script>
 <script src="assets/js/office.js"></script>
+<script src="assets/js/customers.js"></script>
 <script src="assets/js/lock.js"></script>
 </body>
 </html>

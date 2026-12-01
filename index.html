@@ -40,7 +40,10 @@
 
   <!-- المكاتب -->
   <div class="desk-grid" role="tablist" aria-label="المكاتب">
-    <button type="button" class="desk" role="tab" data-desk="ushare" aria-selected="true">
+    <button type="button" class="desk desk-boss" role="tab" data-desk="manager" aria-selected="true">
+      <span class="desk-icon" aria-hidden="true">👔</span><b>المدير</b><span class="desk-count" id="count-manager"></span>
+    </button>
+    <button type="button" class="desk" role="tab" data-desk="ushare" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">📶</span><b>اليوشير</b><span class="desk-count" id="count-ushare"></span>
     </button>
     <button type="button" class="desk" role="tab" data-desk="customers" aria-selected="false">
@@ -72,7 +75,60 @@
   <p class="product-status" id="app-status" role="status" hidden></p>
 
   <!-- ============ اليوشير ============ -->
-  <section class="desk-panel" id="desk-ushare">
+  <!-- ============ المدير ============ -->
+  <section class="desk-panel" id="desk-manager">
+    <div class="card" id="mgr-setup" hidden>
+      <h1>👔 المدير</h1>
+      <p class="muted">المدير بيفهم أي حكي، وبيشغّل المكاتب عنك: بيعرف الزبائن والديون، وبيعمل روابط اليوشير، وبيزيد مهام ومنشورات، وبيجهّزلك الفيديو.</p>
+      <h2>حتى يشتغل، بدو مفتاح Claude API:</h2>
+      <ol class="steps">
+        <li><span>افتح <b dir="ltr">console.anthropic.com</b> وفوت بحسابك أو اعمل حساب.</span></li>
+        <li><span>من <b>Billing</b> زيد رصيد صغير (مثلاً 5$).</span></li>
+        <li><span>من <b>API Keys</b> اعمل مفتاح جديد وانسخو.</span></li>
+        <li><span>الزقو تحت واكبس احفظ.</span></li>
+      </ol>
+      <p class="hint">المفتاح بينحفظ عهالتلفون بس، وما بيروح لأي مكان غير Anthropic. ما تبعتو لحدا.</p>
+    </div>
+
+    <div class="card mgr-chat" id="mgr-chat">
+      <div class="mgr-head">
+        <h1>👔 المدير</h1>
+        <button type="button" class="btn btn-outline btn-sm" id="mgr-new">محادثة جديدة</button>
+      </div>
+      <div class="mgr-log" id="mgr-log" aria-live="polite"></div>
+      <div class="mgr-quick" id="mgr-quick">
+        <button type="button" class="chip-btn" data-ask="شو عندي اليوم؟">شو عندي اليوم؟</button>
+        <button type="button" class="chip-btn" data-ask="مين عليه دين؟">مين عليه دين؟</button>
+        <button type="button" class="chip-btn" data-ask="شو الغلطات بالتطبيق لازم صلّح؟">غلطات التطبيق</button>
+        <button type="button" class="chip-btn" data-ask="جهّزلي منشور اليوم لفيسبوك وتيكتوك">منشور اليوم</button>
+      </div>
+      <form class="mgr-form" id="mgr-form" novalidate>
+        <textarea id="mgr-input" rows="2" maxlength="2000" placeholder="احكي مع المدير... مثلاً: سجّل على أبو علي 500 ألف يوشير 22" aria-label="رسالتك للمدير"></textarea>
+        <button type="submit" class="btn btn-primary" id="mgr-send" aria-label="ابعت">ابعت</button>
+      </form>
+      <p class="muted mgr-cost" id="mgr-cost"></p>
+    </div>
+
+    <details class="card settings" id="mgr-settings">
+      <summary>⚙️ إعدادات المدير</summary>
+      <label class="f" for="mgr-key">مفتاح Claude API</label>
+      <input type="password" class="office-input" id="mgr-key" dir="ltr" autocomplete="off" placeholder="sk-ant-...">
+      <label class="f" for="mgr-model">الموديل</label>
+      <select class="office-select" id="mgr-model">
+        <option value="claude-opus-5-5">Opus: الأذكى (تقريباً 2-3 سنت للرسالة)</option>
+        <option value="claude-sonnet-5-5">Sonnet: نص بنص (تقريباً 1 سنت للرسالة)</option>
+        <option value="claude-haiku-5-5">Haiku: الأرخص (أقل من 0.1 سنت للرسالة)</option>
+      </select>
+      <p class="err" id="mgr-key-err" hidden></p>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="mgr-save">احفظ</button>
+        <button type="button" class="btn btn-outline" id="mgr-forget" hidden>امحي المفتاح من هالتلفون</button>
+      </div>
+      <p class="hint">المفتاح محفوظ عهالتلفون بس. الأسعار تقريبية، والحساب الحقيقي بـ console.anthropic.com.</p>
+    </details>
+  </section>
+
+  <section class="desk-panel" id="desk-ushare" hidden>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-act" aria-selected="true" aria-controls="shop-form">تفعيل يوشير</button>
       <button type="button" role="tab" id="tab-cancel" aria-selected="false" aria-controls="cancel-form">إلغاء يوشير قديم</button>
@@ -604,5 +660,6 @@
 <script src="assets/js/mp4fix.js"></script>
 <script src="assets/js/video.js"></script>
 <script src="assets/js/lock.js"></script>
+<script type="module" src="assets/js/manager.js"></script>
 </body>
 </html>

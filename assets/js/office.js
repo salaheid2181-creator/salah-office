@@ -533,7 +533,15 @@
     refresh: function () {
       renderReport();
       if (window.SGAdmin) SGAdmin.renderLog();
-    }
+    },
+    // للمدير
+    refreshTasks: function () { renderTasks(); },
+    issues: function () {
+      return issues.map(function (x) {
+        return { product: x.it.name, where: where(x.it, x.s), problem: x.msg, fix: x.fix };
+      });
+    },
+    showDesk: function (name) { showDesk(name); }
   };
 
   // ================= البداية =================

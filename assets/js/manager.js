@@ -1,0 +1,493 @@
+// 👔 المدير: محادثة مع Claude بيشغّل مكاتب المكتب عن صاحب المحل.
+// بيحكي مع Claude API من المتصفح مباشرة بمفتاح صاحب المحل (محفوظ عالتلفون بس)، بلا سيرفر.
+// الأدوات بتشتغل عالتلفون نفسو: الزبائن والديون، المهام، روابط اليوشير، الأسعار، جدول النشر، استوديو الفيديو.
+import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1";
+
+const SG = window.SG, $ = SG.$;
+const KEY = "sg_mgr_key", MODEL = "sg_mgr_model", COST = "sg_mgr_cost", LOG = "sg_mgr_chat";
+
+// الأسعار لكل مليون token (تقريبية، للعدّاد بس)
+const PRICES = {
+  "claude-opus-5-5": { in: 4, out: 20, cacheRead: 0.2 },
+  "claude-sonnet-5-5": { in: 2, out: 10, cacheRead: 0.1 },
+  "claude-haiku-5-5": { in: 0.1, out: 0.5, cacheRead: 0.01 }
+};
+
+// ================= التخزين =================
+function store(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function storeSet(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+function getKey() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
+function getModel() { try { return localStorage.getItem(MODEL) || "claude-opus-5-5"; } catch (e) { return "claude-opus-5-5"; } }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function norm(s) {
+  return SG.toLatinDigits(String(s || "")).toLowerCase()
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+}
+function money(n, cur) { return SG.formatPrice({ price: Math.abs(n), currency: cur }); }
+
+// ================= الأدوات =================
+// كل أداة: تعريف لـ Claude + run بيرجّع نص (JSON) لـ Claude
+const customersLoad = () => store("sg_customers", []);
+function findCustomer(list, q) {
+  const n = norm(q), digits = SG.toLatinDigits(String(q || "")).replace(/\D/g, "");
+  let hit = list.filter(c => norm(c.name) === n);
+  if (!hit.length && digits.length >= 7) hit = list.filter(c => c.phone && c.phone.indexOf(SG.normalizeNumber(digits) || digits) >= 0);
+  if (!hit.length) hit = list.filter(c => norm(c.name).indexOf(n) >= 0 || n.indexOf(norm(c.name)) >= 0);
+  return hit;
+}
+function balanceOf(c) {
+  const b = window.SGCustomers ? SGCustomers.balance(c) : { LBP: 0, USD: 0 };
+  return { LBP: b.LBP, USD: b.USD, text: (window.SGCustomers && SGCustomers.balanceText({ LBP: Math.max(b.LBP, 0), USD: Math.max(b.USD, 0) })) || "خالص" };
+}
+
+function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+function isoToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+const TOOLS = [
+  {
+    name: "office_overview",
+    description: "ملخص المكتب لليوم: المهام يلي لسا، منشورات السوشيال يلي لازم تنتشر اليوم أو فاتت، مجموع الديون وأكبر المديونين، تفعيلات اليوشير اليوم وهالشهر، وعدد غلطات التطبيق. استعملها أول ما يسأل صاحب المحل شو عندو أو شو الوضع.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    run() {
+      const now = new Date(), today = isoToday();
+      const tasks = store("sg_tasks", []).filter(t => !t.done).map(t => t.text);
+      const plan = store("sg_social_plan", []).filter(p => !p.done && p.date <= today).map(p => ({ title: p.title, date: p.date, where: p.where }));
+      const cust = customersLoad();
+      const debtors = cust.map(c => ({ name: c.name, b: balanceOf(c) })).filter(x => x.b.LBP > 0 || x.b.USD > 0)
+        .sort((a, b) => (b.b.LBP + b.b.USD * 90000) - (a.b.LBP + a.b.USD * 90000));
+      const tot = debtors.reduce((s, x) => ({ LBP: s.LBP + Math.max(x.b.LBP, 0), USD: s.USD + Math.max(x.b.USD, 0) }), { LBP: 0, USD: 0 });
+      const log = store("ushare_log", []);
+      const act = log.filter(x => x.type === "act");
+      const todayAct = act.filter(x => sameDay(new Date(x.t), now));
+      const monthAct = act.filter(x => { const d = new Date(x.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+      const issues = window.SGOffice && SGOffice.issues ? SGOffice.issues() : [];
+      return {
+        date: today,
+        open_tasks: tasks.slice(0, 20),
+        posts_due: plan,
+        debts: { customers_owing: debtors.length, total_lbp: tot.LBP, total_usd: tot.USD, top: debtors.slice(0, 5).map(x => x.name + ": " + x.b.text) },
+        ushare: {
+          today: todayAct.length, today_gb: todayAct.reduce((s, x) => s + (Number(x.gb) || 0), 0),
+          month: monthAct.length, month_gb: monthAct.reduce((s, x) => s + (Number(x.gb) || 0), 0)
+        },
+        app_issues: issues.length
+      };
+    }
+  },
+  {
+    name: "list_customers",
+    description: "لائحة الزبائن من دفتر الديون مع الرقم والحساب. owing_only=true بيرجّع بس يلي عليهن دين.",
+    input_schema: { type: "object", properties: { owing_only: { type: "boolean" } }, additionalProperties: false },
+    run(i) {
+      return customersLoad().map(c => ({ name: c.name, phone: c.phone || "", note: c.note || "", balance: balanceOf(c) }))
+        .filter(x => !i.owing_only || x.balance.LBP > 0 || x.balance.USD > 0)
+        .map(x => ({ name: x.name, phone: x.phone, note: x.note, owes: x.balance.text }));
+    }
+  },
+  {
+    name: "customer_details",
+    description: "تفاصيل زبون واحد بالاسم أو الرقم: الحساب وآخر الحركات (دين ودفع).",
+    input_schema: { type: "object", properties: { customer: { type: "string", description: "اسم الزبون أو رقمو" } }, required: ["customer"], additionalProperties: false },
+    run(i) {
+      const hit = findCustomer(customersLoad(), i.customer);
+      if (!hit.length) return { error: "ما لقيت زبون بهالاسم أو الرقم" };
+      if (hit.length > 1) return { error: "في أكتر من زبون", matches: hit.map(c => c.name) };
+      const c = hit[0];
+      return {
+        name: c.name, phone: c.phone || "", note: c.note || "", owes: balanceOf(c).text,
+        entries: (c.entries || []).slice(-15).map(x => ({ type: x.type === "pay" ? "دفع" : "دين", amount: money(x.amount, x.currency), note: x.note || "", date: new Date(x.t).toLocaleDateString("en-GB") }))
+      };
+    }
+  },
+  {
+    name: "add_customer",
+    description: "زيد زبون جديد عالدفتر.",
+    input_schema: { type: "object", properties: { name: { type: "string" }, phone: { type: "string", description: "اختياري، رقم لبناني 8 أرقام" }, note: { type: "string" } }, required: ["name"], additionalProperties: false },
+    run(i) {
+      const list = customersLoad();
+      const name = String(i.name || "").trim();
+      if (!name) return { error: "الاسم فاضي" };
+      let phone = "";
+      if (i.phone) { phone = SG.normalizeNumber(i.phone); if (!phone) return { error: "الرقم مش صحيح: لازم 8 أرقام" }; }
+      if (list.some(c => norm(c.name) === norm(name))) return { error: "في زبون بنفس الاسم" };
+      if (phone && list.some(c => c.phone === phone)) return { error: "هالرقم محفوظ لزبون تاني" };
+      list.push({ id: uid(), name, phone, note: String(i.note || "").trim(), created: Date.now(), entries: [] });
+      storeSet("sg_customers", list);
+      window.SGCustomers && SGCustomers.refresh();
+      return { ok: true, name, phone };
+    }
+  },
+  {
+    name: "record_debt_or_payment",
+    description: "سجّل دين جديد أو دفعة لزبون موجود. استعملها بس إذا صاحب المحل طلب بوضوح يسجّل. amount رقم (مثلاً 500000 أو 10). currency: LBP أو USD.",
+    input_schema: {
+      type: "object",
+      properties: {
+        customer: { type: "string", description: "اسم الزبون أو رقمو" },
+        type: { type: "string", enum: ["debt", "payment"] },
+        amount: { type: "number" },
+        currency: { type: "string", enum: ["LBP", "USD"] },
+        note: { type: "string" }
+      },
+      required: ["customer", "type", "amount", "currency"],
+      additionalProperties: false
+    },
+    run(i) {
+      const list = customersLoad();
+      const hit = findCustomer(list, i.customer);
+      if (!hit.length) return { error: "ما لقيت هالزبون بالدفتر. اسأل إذا بدو تزيدو." };
+      if (hit.length > 1) return { error: "في أكتر من زبون، اسأل مين", matches: hit.map(c => c.name) };
+      const amount = Number(i.amount);
+      if (!(amount > 0)) return { error: "المبلغ مش صحيح" };
+      if (i.currency === "LBP" && amount < 1000) return { error: "المبلغ صغير كتير بالليرة، يمكن قصدو دولار؟ اسأل." };
+      if (i.currency === "USD" && amount > 100000) return { error: "المبلغ كبير كتير بالدولار، يمكن قصدو ليرة؟ اسأل." };
+      const c = hit[0];
+      c.entries = c.entries || [];
+      c.entries.push({ id: uid(), t: Date.now(), type: i.type === "payment" ? "pay" : "debt", amount, currency: i.currency === "USD" ? "USD" : "LBP", note: String(i.note || "").trim() });
+      storeSet("sg_customers", list);
+      window.SGCustomers && SGCustomers.refresh();
+      return { ok: true, customer: c.name, recorded: (i.type === "payment" ? "دفع " : "دين ") + money(amount, i.currency), now_owes: balanceOf(c).text };
+    }
+  },
+  {
+    name: "tasks",
+    description: "المهام: action=list بيرجّع المهام يلي لسا، action=add بيزيد مهمة (text)، action=done بيعلّم مهمة خلصت (text: جزء من نصها).",
+    input_schema: { type: "object", properties: { action: { type: "string", enum: ["list", "add", "done"] }, text: { type: "string" } }, required: ["action"], additionalProperties: false },
+    run(i) {
+      const tasks = store("sg_tasks", []);
+      if (i.action === "list") return tasks.filter(t => !t.done).map(t => t.text);
+      const text = String(i.text || "").trim();
+      if (!text) return { error: "اكتب نص المهمة" };
+      if (i.action === "add") {
+        tasks.unshift({ id: uid(), text, done: false, t: Date.now() });
+        storeSet("sg_tasks", tasks);
+        window.SGOffice && SGOffice.refreshTasks();
+        return { ok: true, added: text };
+      }
+      const hit = tasks.filter(t => !t.done && norm(t.text).indexOf(norm(text)) >= 0);
+      if (!hit.length) return { error: "ما لقيت مهمة متل هيك" };
+      if (hit.length > 1) return { error: "في أكتر من مهمة، حدّد", matches: hit.map(t => t.text) };
+      hit[0].done = true;
+      storeSet("sg_tasks", tasks);
+      window.SGOffice && SGOffice.refreshTasks();
+      return { ok: true, done: hit[0].text };
+    }
+  },
+  {
+    name: "get_prices",
+    description: "الأسعار الحقيقية من تطبيق متاجر غروب. category: ushare, alfa, touch, weekly, gift, accessories, covers. للكفرات فيك تحط model (مثلاً iPhone 13). ما تخترع أسعار أبداً، استعمل هالأداة.",
+    input_schema: { type: "object", properties: { category: { type: "string", enum: ["ushare", "alfa", "touch", "weekly", "gift", "accessories", "covers"] }, model: { type: "string" } }, required: ["category"], additionalProperties: false },
+    async run(i) {
+      await SGApp.load(["recharges", "internet", "accessory", "cover", "cover_samsung", "cover_infinix", "cover_tecno"]);
+      if (["ushare", "alfa", "touch", "weekly", "gift"].includes(i.category)) {
+        return SGSocial.content(i.category).rows.map(r => ({ name: r.name.replace(/[⁦⁩]/g, ""), price: r.price }));
+      }
+      let items = [];
+      if (i.category === "accessories") items = SGApp.liveItems.accessory || [];
+      else ["cover", "cover_samsung", "cover_infinix", "cover_tecno"].forEach(s => { items = items.concat(SGApp.liveItems[s] || []); });
+      if (i.model) {
+        const m = norm(i.model).replace(/^ايفون/, "iphone").replace(/^سامسونج/, "samsung");
+        items = items.filter(it => norm(it.group + " " + it.name).indexOf(m) >= 0);
+      }
+      return items.slice(0, 40).map(it => ({ name: it.name, model: it.group || "", price: SGSocial.priceOf(it) || "اسأل" }));
+    }
+  },
+  {
+    name: "make_ushare_link",
+    description: "اعمل رابط تفعيل يوشير لزبون (بعد ما صاحب المحل يبعت اليوشير من موقع ألفا). gb: 5.5, 11, 22, 33, 44, 55, 66. primary_line: الخط الأساسي يلي بعت منه (اختياري، بياخد آخر خط مستعمل). client: رقم الزبون (اختياري). بيرجّع الرابط والرسالة، وبيطلع زر واتساب بالمحادثة.",
+    input_schema: { type: "object", properties: { gb: { type: "number" }, primary_line: { type: "string" }, client: { type: "string" } }, required: ["gb"], additionalProperties: false },
+    run(i) {
+      const gbs = [5.5, 11, 22, 33, 44, 55, 66];
+      if (!gbs.includes(Number(i.gb))) return { error: "الكمية لازم تكون وحدة من: " + gbs.join(", ") };
+      let primary = i.primary_line ? SG.normalizeNumber(i.primary_line) : (localStorage.getItem("ushare_primary") || "");
+      if (!primary) return { error: "ما في خط أساسي محفوظ. اسأل صاحب المحل من أي خط بعت." };
+      let client = "";
+      if (i.client) { client = SG.normalizeNumber(i.client); if (!client) return { error: "رقم الزبون مش صحيح" }; }
+      const link = SG.SHOP.siteUrl + "ushare/?n=" + primary + "&gb=" + Number(i.gb);
+      const msg = "مرحبا 👋\nوصلتك " + Number(i.gb) + " جيجا يوشير من ألفا، من Salah Group.\n\n⚠️ حتى تشتغل، لازم تفعّلها خلال 24 ساعة:\n1. اكبس عالرابط\n2. اكبس الزر الأحمر \"فعّل يوشير هلّق\"\n3. اكبس إرسال بالرسائل\n\n" + link;
+      const log = store("ushare_log", []);
+      log.unshift({ type: "act", primary, gb: String(Number(i.gb)), client, link, msg, t: Date.now() });
+      storeSet("ushare_log", log.slice(0, 300));
+      window.SGOffice && SGOffice.refresh();
+      addAction("ابعت رابط اليوشير على واتساب", (client ? "https://wa.me/961" + client.replace(/^0/, "") : "https://wa.me/") + "?text=" + encodeURIComponent(msg));
+      return { ok: true, link, logged: true, whatsapp_button_shown: true };
+    }
+  },
+  {
+    name: "whatsapp_button",
+    description: "بيطلّع زر بالمحادثة بيفتح واتساب برسالة جاهزة (لزبون أو بلا رقم). ما بيبعت لحالو: صاحب المحل بيكبس ويبعت. استعملها للتذكير بالديون، أو أي رسالة بدو يبعتها.",
+    input_schema: { type: "object", properties: { phone: { type: "string" }, text: { type: "string" }, label: { type: "string" } }, required: ["text"], additionalProperties: false },
+    run(i) {
+      let to = "";
+      if (i.phone) { const p = SG.normalizeNumber(i.phone); if (!p) return { error: "الرقم مش صحيح" }; to = "961" + p.replace(/^0/, ""); }
+      addAction(i.label || "افتح واتساب", "https://wa.me/" + to + "?text=" + encodeURIComponent(i.text));
+      return { ok: true, button_shown: true };
+    }
+  },
+  {
+    name: "social_plan",
+    description: "جدول نشر فيسبوك وتيكتوك: action=list بيرجّع الجاي، action=add بيزيد منشور (title، date بصيغة YYYY-MM-DD، where: fb أو tt أو both).",
+    input_schema: { type: "object", properties: { action: { type: "string", enum: ["list", "add"] }, title: { type: "string" }, date: { type: "string" }, where: { type: "string", enum: ["fb", "tt", "both"] } }, required: ["action"], additionalProperties: false },
+    run(i) {
+      const plan = store("sg_social_plan", []);
+      if (i.action === "list") return plan.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : 1).map(p => ({ title: p.title, date: p.date, where: p.where }));
+      if (!i.title || !/^\d{4}-\d{2}-\d{2}$/.test(i.date || "")) return { error: "بدها title و date بصيغة YYYY-MM-DD" };
+      plan.push({ id: uid(), title: String(i.title), date: i.date, where: i.where || "both", done: false });
+      storeSet("sg_social_plan", plan);
+      window.SGSocial && SGSocial.refreshPlan && SGSocial.refreshPlan();
+      return { ok: true };
+    }
+  },
+  {
+    name: "prepare_video",
+    description: "بيفتح استوديو الفيديو جاهز عالقالب: template = prices (مع prices: ushare/alfa/touch/weekly/gift)، steps (تفعيل اليوشير)، cancel (إلغاء اليوشير القديم)، intro (تعريف بالمحل). format: story (تيكتوك/ريلز) أو square (فيسبوك). صاحب المحل بيكبس \"اعمل الفيديو\" لحالو.",
+    input_schema: { type: "object", properties: { template: { type: "string", enum: ["prices", "steps", "cancel", "intro"] }, prices: { type: "string", enum: ["ushare", "alfa", "touch", "weekly", "gift"] }, format: { type: "string", enum: ["story", "square"] } }, required: ["template"], additionalProperties: false },
+    run(i) {
+      const tpl = $("vid-template");
+      if (!tpl) return { error: "الاستوديو مش موجود" };
+      tpl.value = i.template;
+      if (i.prices) $("vid-prices").value = i.prices;
+      const fmt = document.querySelector('[data-vformat="' + (i.format || "story") + '"]');
+      tpl.dispatchEvent(new Event("change"));
+      if (fmt) fmt.click();
+      addAction("🎬 افتح الاستوديو", null, () => { SGOffice.showDesk("video"); $("desk-video").scrollIntoView({ behavior: "smooth" }); });
+      return { ok: true, note: "الاستوديو جاهز، صاحب المحل بيكبس اعمل الفيديو" };
+    }
+  },
+  {
+    name: "app_issues",
+    description: "الغلطات بتطبيق متاجر غروب (أسعار غلط، صور ناقصة، أسامي) من فحص المتجر.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    async run() {
+      await SGApp.load(["recharges", "internet", "accessory", "cover", "cover_samsung", "cover_infinix", "cover_tecno"]);
+      const list = window.SGOffice && SGOffice.issues ? SGOffice.issues() : [];
+      const prices = list.filter(x => /سعر|السعر/.test(x.problem));
+      return { total: list.length, price_issues: prices, other_count: list.length - prices.length };
+    }
+  }
+];
+
+// ================= التعليمات =================
+const SYSTEM = `إنت "المدير" بمكتب Salah Group، محل موبايلات بلبنان: كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات. صاحب المحل بيحكي معك من تلفونو.
+
+شغلك:
+- تفهم شو بدو صاحب المحل وتشغّل المكاتب بالأدوات: الزبائن والديون، المهام، روابط اليوشير، الأسعار من التطبيق، جدول النشر، استوديو الفيديو، وغلطات التطبيق.
+- تحكي باللهجة اللبنانية، قصير وواضح، متل موظف شاطر. جمل قصيرة، وبلا مقدمات.
+- الأسعار: دايماً من get_prices. ما تخترع ولا سعر. إذا سعر مش موجود قول "اسأل".
+- الديون: سجّل بس إذا طلب بوضوح ("سجّل"، "زيد عليه"، "دفع"). إذا المبلغ أو الزبون أو العملة مش واضحين، اسأل قبل ما تسجّل. "ألف" = 1000، "مليون" = 1000000، "دولار" أو "$" = USD، وإلا ليرة LBP.
+- ما فيك تبعت رسائل لحالك: بتحضّر الرسالة وبتطلّع زر واتساب، وهو بيكبس.
+- إذا بدو منشور أو كابشن، اكتبو إنت بالعربي (لهجة لبنانية) مع إيموجي وهاشتاغات، وفيك تزيدو عالجدول.
+- إذا ما في أداة لشي، قول بصراحة شو فيك تعمل بدالو.
+- رقم المحل وواتساب: ${SG.SHOP.phone}. موقع الزبائن: ${SG.SHOP.siteUrl}`;
+
+// ================= المحادثة =================
+let client = null, history = [], busy = false;
+const logEl = $("mgr-log");
+
+function makeClient() {
+  const key = getKey();
+  client = key ? new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }) : null;
+}
+
+function bubble(role, text) {
+  const div = document.createElement("div");
+  div.className = "mgr-msg " + role;
+  div.textContent = text;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+  return div;
+}
+
+function addAction(label, href, onClick) {
+  const a = document.createElement(href ? "a" : "button");
+  a.className = "btn btn-wa btn-sm mgr-action";
+  a.textContent = label;
+  if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; }
+  else { a.type = "button"; a.addEventListener("click", onClick); }
+  logEl.appendChild(a);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function saveChat() {
+  const items = Array.from(logEl.querySelectorAll(".mgr-msg.user, .mgr-msg.bot")).slice(-40)
+    .map(d => ({ r: d.classList.contains("user") ? "user" : "bot", t: d.textContent }));
+  storeSet(LOG, items);
+}
+
+function trackCost(usage, model) {
+  const p = PRICES[model] || PRICES["claude-opus-5-5"];
+  const c = store(COST, {});
+  const month = new Date().toISOString().slice(0, 7);
+  if (c.month !== month) { c.month = month; c.usd = 0; }
+  const inTok = (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) * 1.25;
+  c.usd += (inTok * p.in + (usage.cache_read_input_tokens || 0) * p.cacheRead + (usage.output_tokens || 0) * p.out) / 1e6;
+  storeSet(COST, c);
+  showCost();
+}
+function showCost() {
+  const c = store(COST, {});
+  const month = new Date().toISOString().slice(0, 7);
+  $("mgr-cost").textContent = c.month === month && c.usd ? "كلفة المدير هالشهر تقريباً: $" + c.usd.toFixed(c.usd < 1 ? 3 : 2) : "";
+}
+
+function errorText(e) {
+  if (e instanceof Anthropic.AuthenticationError) return "المفتاح غلط أو انمحى. شيك عليه بالإعدادات تحت.";
+  if (e instanceof Anthropic.PermissionDeniedError) return "المفتاح ما إلو صلاحية. شيك بحسابك عـ console.anthropic.com.";
+  if (e instanceof Anthropic.RateLimitError) return "في ضغط هلّق، جرّب كمان شوي.";
+  if (e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message || "")) return "خلص الرصيد بحساب Claude. زيد رصيد من Billing.";
+  if (e instanceof Anthropic.BadRequestError) return "في مشكلة بالطلب: " + (e.message || "");
+  if (e instanceof Anthropic.APIConnectionError) return "ما في نت أو ما قدرت أوصل لـ Claude. جرّب كمان مرة.";
+  if (e instanceof Anthropic.APIError) return "صار خطأ من Claude (" + e.status + "). جرّب كمان مرة.";
+  return "صار خطأ: " + ((e && e.message) || e);
+}
+
+async function ask(text) {
+  if (busy || !text.trim()) return;
+  if (!client) { $("mgr-settings").open = true; $("mgr-key").focus(); return; }
+  busy = true;
+  $("mgr-send").disabled = true;
+  bubble("user", text);
+  const startLen = history.length;
+  // التاريخ بالرسالة (مش بالتعليمات) حتى ما يخرب الكاش
+  history.push({ role: "user", content: "[اليوم " + isoToday() + "]\n" + text });
+  const thinking = bubble("wait", "المدير عم يفكّر...");
+  const model = getModel();
+  try {
+    for (let step = 0; step < 8; step++) {
+      const params = {
+        model,
+        max_tokens: 16000,
+        system: SYSTEM,
+        tools: TOOLS.map(t => ({ name: t.name, description: t.description, input_schema: t.input_schema })),
+        messages: history,
+        cache_control: { type: "ephemeral" }
+      };
+      if (model !== "claude-haiku-5-5") params.output_config = { effort: "medium" };
+      let response;
+      if (model === "claude-opus-5-5" || model === "claude-sonnet-5-5") {
+        // إذا انرفض الطلب لسبب أمان، بيكمّل موديل تاني لحالو
+        response = await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+      } else {
+        response = await client.messages.create(params);
+      }
+      if (response.usage) trackCost(response.usage, model);
+      history.push({ role: "assistant", content: response.content });
+
+      if (response.stop_reason === "refusal") {
+        thinking.remove();
+        bubble("bot", "ما فيني ساعد بهالطلب.");
+        break;
+      }
+      const texts = response.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+      const calls = response.content.filter(b => b.type === "tool_use");
+      if (texts && calls.length) bubble("bot", texts);
+      if (!calls.length) {
+        thinking.remove();
+        if (response.stop_reason === "max_tokens" && !texts) bubble("bot", "الجواب طلع طويل كتير، جرّب سؤال أقصر.");
+        else bubble("bot", texts || "تمام.");
+        break;
+      }
+      const results = [];
+      for (const call of calls) {
+        const tool = TOOLS.find(t => t.name === call.name);
+        thinking.textContent = "المدير عم يشتغل...";
+        let out;
+        try { out = tool ? await tool.run(call.input || {}) : { error: "أداة مش معروفة" }; }
+        catch (e) { out = { error: String((e && e.message) || e) }; }
+        results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(out), is_error: !!(out && out.error) });
+      }
+      history.push({ role: "user", content: results });
+      if (step === 7) { thinking.remove(); bubble("bot", "طوّلت كتير بهالشغلة، قلّي إذا بدك كمّل."); }
+    }
+  } catch (e) {
+    thinking.remove();
+    bubble("bot error", errorText(e));
+    // منرجّع المحادثة لقبل هالسؤال حتى ما تخرب
+    history.length = startLen;
+  } finally {
+    busy = false;
+    $("mgr-send").disabled = false;
+    saveChat();
+  }
+}
+
+// ================= الواجهة =================
+function renderSetup() {
+  const has = !!getKey();
+  $("mgr-setup").hidden = has;
+  $("mgr-forget").hidden = !has;
+  $("mgr-key").value = "";
+  $("mgr-key").placeholder = has ? "محفوظ ✓ (الزق مفتاح جديد لتغيّرو)" : "sk-ant-...";
+  $("mgr-model").value = getModel();
+  $("count-manager").textContent = has ? "" : "بدو مفتاح";
+}
+
+$("mgr-save").addEventListener("click", () => {
+  const v = $("mgr-key").value.trim();
+  const err = $("mgr-key-err");
+  if (v && !/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(v)) {
+    err.textContent = "هيدا ما بيشبه مفتاح Claude. لازم يبلّش بـ sk-ant-";
+    err.hidden = false;
+    return;
+  }
+  err.hidden = true;
+  try {
+    if (v) localStorage.setItem(KEY, v);
+    localStorage.setItem(MODEL, $("mgr-model").value);
+  } catch (e) {}
+  makeClient();
+  renderSetup();
+  $("mgr-settings").open = false;
+  SG.toast("انحفظ ✓");
+});
+
+$("mgr-forget").addEventListener("click", () => {
+  if (!confirm("بدك تمحي مفتاح Claude من هالتلفون؟")) return;
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  makeClient();
+  renderSetup();
+});
+
+$("mgr-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("mgr-input").value;
+  $("mgr-input").value = "";
+  ask(t);
+});
+$("mgr-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("mgr-form").requestSubmit(); }
+});
+document.querySelectorAll("[data-ask]").forEach(b => b.addEventListener("click", () => ask(b.getAttribute("data-ask"))));
+
+$("mgr-new").addEventListener("click", () => {
+  history = [];
+  logEl.textContent = "";
+  storeSet(LOG, []);
+  hello();
+});
+
+function hello() {
+  bubble("bot", getKey()
+    ? "أهلين 👋 أنا المدير. قلّي شو بدك: مين عليه دين، اعمل رابط يوشير، جهّز منشور، أو شو عندي اليوم."
+    : "أهلين 👋 أنا المدير. حتى إشتغل، حط مفتاح Claude بالإعدادات تحت.");
+}
+
+// المحادثة القديمة للعرض بس (Claude بيبلّش من جديد بعد ما تسكّر الصفحة)
+const old = store(LOG, []);
+if (old.length) {
+  old.forEach(x => bubble(x.r, x.t));
+  const sep = document.createElement("p");
+  sep.className = "muted center mgr-sep";
+  sep.textContent = "— محادثة جديدة —";
+  logEl.appendChild(sep);
+}
+hello();
+makeClient();
+renderSetup();
+showCost();
+
+// للتجربة من الكونسول
+window.SGManager = { tools: TOOLS };

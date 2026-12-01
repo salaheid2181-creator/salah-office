@@ -625,7 +625,8 @@
   // لاستوديو الفيديو: نفس المحتوى والأسامي
   window.SGSocial = {
     content: content, nice: nice, isolateNums: isolateNums, priceOf: priceOf, offers: offers,
-    ready: function () { return appReady; }
+    ready: function () { return appReady; },
+    refreshPlan: function () { renderPlan(); }
   };
 
   // ================= البداية =================

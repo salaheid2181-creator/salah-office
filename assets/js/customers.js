@@ -400,4 +400,11 @@
 
   setType("debt");
   renderList();
+
+  // للمدير: بيرجع يرسم الدفتر بعد ما يغيّر شي
+  window.SGCustomers = {
+    refresh: function () { if (current) renderCustomer(); else renderList(); },
+    balance: balance,
+    balanceText: balanceText
+  };
 })();

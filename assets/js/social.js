@@ -622,6 +622,12 @@
     d.addEventListener("click", function () { setTimeout(draw, 0); });
   });
 
+  // لاستوديو الفيديو: نفس المحتوى والأسامي
+  window.SGSocial = {
+    content: content, nice: nice, isolateNums: isolateNums, priceOf: priceOf, offers: offers,
+    ready: function () { return appReady; }
+  };
+
   // ================= البداية =================
   renderLinks();
   renderIdeas();

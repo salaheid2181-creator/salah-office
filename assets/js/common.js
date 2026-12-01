@@ -6,6 +6,9 @@
     name: "Salah Group",
     // صفحة الزبائن (مشروع salah-group): منها بتنعمل روابط اليوشير والردود والبوستات
     siteUrl: "https://salaheid2181-creator.github.io/ushare/",
+    // صفحات السوشيال (بتنعدّل كمان من مكتب السوشيال، وهيدا الرابط الأساسي)
+    facebook: "https://www.facebook.com/share/19xa4Gq6e5/",
+    tiktok: "",
     phone: "70467628",
     whatsapp: "96170467628",
     // عنوان المحل وساعات الدوام: بس تعبّيهن، بيطلع قسم "زورنا" بالصفحة الرئيسية لحالو

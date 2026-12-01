@@ -305,7 +305,8 @@
     var V = variant;
     var pick = function (arr) { return arr[V % arr.length]; };
     var cta = platform === "fb"
-      ? "\n\n📲 واتساب: " + PHONE + "\n🛒 اطلب من موقعنا: " + SITE
+      ? "\n\n📲 واتساب: " + PHONE + "\n🛒 اطلب من موقعنا: " + SITE +
+        (SG.SHOP.tiktok ? "\n🎬 تابعونا عتيكتوك: " + SG.SHOP.tiktok : "")
       : "\n\n📲 واتساب " + PHONE + " · الرابط بالبايو";
     var fb = platform === "fb";
     switch (type) {
@@ -582,7 +583,9 @@
   // ================= روابط الصفحات =================
   var LINKS = "sg_social_links";
   function renderLinks() {
-    var l = store(LINKS, {});
+    // المحفوظ عالتلفون بيغلب، وإلا الروابط الأساسية من common.js
+    var saved = store(LINKS, {});
+    var l = { fb: saved.fb || SG.SHOP.facebook || "", tt: saved.tt || SG.SHOP.tiktok || "" };
     $("sl-fb").hidden = !l.fb; if (l.fb) $("sl-fb").href = l.fb;
     $("sl-tt").hidden = !l.tt; if (l.tt) $("sl-tt").href = l.tt;
     $("link-fb").value = l.fb || "";

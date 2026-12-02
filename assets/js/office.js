@@ -37,7 +37,8 @@
     customers: "📒 الزبائن والديون", report: "📊 التقرير والسجل",
     marketing: "📣 بوستات", social: "📱 السوشيال", video: "🎬 الفيديو",
     tasks: "📋 المهام", check: "🔍 فحص المتجر",
-    kmenu: "🍽️ المنيو", kcost: "🧮 الكلفة والربح", korders: "🧾 الطلبيات", kspecial: "⭐ صنف اليوم"
+    kmenu: "🍽️ المنيو", kcost: "🧮 الكلفة والربح", korders: "🧾 الطلبيات", kspecial: "⭐ صنف اليوم",
+    dprojects: "💼 المشاريع", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان"
   };
   function jobsOf(d) { return (d.getAttribute("data-jobs") || d.getAttribute("data-desk")).split(" "); }
   function renderJobTabs(owner, name) {

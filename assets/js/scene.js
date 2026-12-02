@@ -11,7 +11,7 @@
     { key: "admin",   n: 5, icon: "👔", name: "الإدارة",  color: "#c9a15a" },
     { key: "phones",  n: 4, icon: "📱", name: "التلفونات", color: "#8a1030" },
     { key: "kitchen", n: 3, icon: "🍽️", name: "المطبخ",   color: "#e07a1f" },
-    { key: "dev",     n: 2, icon: "💻", name: "البرمجة",  color: "#2f5fb0", soon: true },
+    { key: "dev",     n: 2, icon: "💻", name: "البرمجة",  color: "#2f5fb0" },
     { key: "media",   n: 1, icon: "🎬", name: "المونتاج", color: "#1f7a5a", soon: true }
   ];
   function floorOf(k) { for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].key === k) return FLOORS[i]; return null; }
@@ -221,6 +221,8 @@
     accounts:  { skin: "#f1c27d", hair: "#3a2a1a", style: "short", shirt: "#2f6fb0", extra: "glasses" },
     office:    { skin: "#ffdbac", hair: "#6b4a8a", style: "hijab", shirt: "#7a4fb0" },
     chef:      { skin: "#e8b27d", hair: "#3a2416", style: "short", shirt: "#f7f7f7", extra: "chefhat", beard: true },
+    pm:        { skin: "#c68642", hair: "#1a1a1a", style: "short", shirt: "#2f5fb0" },
+    designer:  { skin: "#ffdbac", hair: "#3a2416", style: "hijab", shirt: "#1f7a8a" },
     clerk:     { skin: "#f3cfa7", hair: "#5a3a1a", style: "bun", shirt: "#e07a1f" },
     boss:      { skin: "#e0ac69", hair: "#2b1d14", style: "short", shirt: "url(#g-suit)", suit: true, beard: true, point: true }
   };
@@ -301,11 +303,17 @@
       s += quadL(1.2, 5.6, 2.2, 4.6, "#fff", ' stroke="#aab" stroke-width="1"');
       s += poly([P(0, 1.8, 4), P(0, 3.2, 4.2), P(0, 4.2, 3.4)], "none", ' stroke="#2f5fb0" stroke-width="1.6"') + quadL(4.4, 5.2, 3.4, 4.2, "none", ' stroke="#e2283a" stroke-width="1.4"');
       s += quadL(6.4, 10.8, 2.8, 4.3, "#2f5fb0") + wallTextL(8.6, 3.4, "Salah Group · برمجة", 12, "#fff");
-      [3.2, 8].forEach(function (y) {
-        [1.8, 5, 8.2].forEach(function (x) { s += station({ x: x, y: y, w: 3.1, front: false, dual: true, screen: CODE, screen2: SHEET }).svg; });
+      var spots = {};
+      [3.2, 8].forEach(function (y, r) {
+        [1.8, 5, 8.2].forEach(function (x, c) {
+          var who = r === 0 && c === 1 ? "pm" : r === 1 && c === 0 ? "designer" : null;
+          var st = station({ x: x, y: y, w: 3.1, front: false, dual: true, screen: who === "designer" ? EDIT : CODE, screen2: who === "pm" ? SHEET : CODE, staff: who ? STAFF[who] : null, key: who });
+          s += st.svg;
+          if (who) spots[who] = st.head;
+        });
       });
       s += plant(12.9, 1.1) + plant(12.9, 12.9);
-      return { svg: s, spots: {} };
+      return { svg: s, spots: spots };
     },
     media: function () {
       var s = room({ floor: "#4a3426", lines: "#3a281c", wallL: "#2c3a34", wallR: "#33433c", base: "#c9a15a", top: "#1e2a25" });
@@ -495,7 +503,8 @@
     make_image: ["social", "اعمليلي صورة"],
     app_issues: ["check", "شو الغلطات بالتطبيق؟"],
     kitchen_menu: ["kmenu", "يا شيف، شو عنا بالمنيو؟"],
-    kitchen_orders: ["korders", "سجّلي الطلبية"]
+    kitchen_orders: ["korders", "سجّلي الطلبية"],
+    dev_projects: ["dprojects", "شو وضع المشاريع؟"]
   };
   var sayTimer = null;
   function bossSays(text, ms) {

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=12">
+<link rel="stylesheet" href="assets/css/style.css?v=13">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -70,6 +70,12 @@
       </button>
       <button type="button" class="desk emp-orders" role="tab" data-desk="korders" data-jobs="korders kspecial" data-floor="kitchen" aria-selected="false">
         <b>🧾 الطلبيات</b><span class="desk-count" id="count-korders"></span>
+      </button>
+      <button type="button" class="desk emp-pm" role="tab" data-desk="dprojects" data-jobs="dprojects dquote" data-floor="dev" aria-selected="false">
+        <b>💼 مدير المشاريع</b><span class="desk-count" id="count-dprojects"></span>
+      </button>
+      <button type="button" class="desk emp-designer" role="tab" data-desk="dportfolio" data-jobs="dportfolio dpost" data-floor="dev" aria-selected="false">
+        <b>🖼️ المعرض والتسويق</b>
       </button>
       <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="المدخل: صفحة الزبائن، بتفتح بصفحة جديدة" hidden>
         <b>🚪 المدخل</b>
@@ -734,6 +740,143 @@
     </div>
   </section>
 
+  <!-- ============ البرمجة: المشاريع ============ -->
+  <section class="desk-panel" id="desk-dprojects" hidden>
+    <div class="card">
+      <h1>💼 مشاريع البرمجة</h1>
+      <p class="muted">تطبيقات ومواقع الزباين: شو بدهن، وقديش السعر، ووين واصل الشغل، وقديش باقي مصاري.</p>
+      <div class="log-stats" id="dp-stats"></div>
+      <button type="button" class="btn btn-primary" id="dp-new">+ مشروع جديد</button>
+    </div>
+    <form class="card" id="dp-form" novalidate hidden>
+      <h2 id="dp-form-title">مشروع جديد</h2>
+      <label class="f" for="dp-title">اسم المشروع</label>
+      <input type="text" class="office-input" id="dp-title" maxlength="70" autocomplete="off" placeholder="مثلاً: تطبيق مطعم أبو علي">
+      <label class="f" for="dp-type">النوع</label>
+      <select class="office-select" id="dp-type">
+        <option>تطبيق موبايل</option><option>موقع ويب</option><option>متجر أونلاين</option><option>تطوير وصيانة</option><option>غير شي</option>
+      </select>
+      <label class="f" for="dp-client">الزبون</label>
+      <input type="text" class="office-input" id="dp-client" maxlength="60" autocomplete="off" placeholder="الاسم">
+      <label class="f" for="dp-phone">رقم الزبون <span class="opt">(اختياري، للواتساب)</span></label>
+      <input type="tel" class="office-input" id="dp-phone" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="03123456" dir="ltr">
+      <label class="f" for="dp-price">السعر</label>
+      <div class="amount-row">
+        <input type="text" class="office-input" id="dp-price" inputmode="decimal" autocomplete="off" placeholder="مثلاً 300" dir="ltr">
+        <select class="office-select" id="dp-cur" aria-label="العملة"><option value="USD">$</option><option value="LBP">ل.ل.</option></select>
+      </div>
+      <label class="f" for="dp-due">موعد التسليم <span class="opt">(اختياري)</span></label>
+      <input type="date" class="office-input" id="dp-due" dir="ltr">
+      <label class="f" for="dp-status">وين واصل؟</label>
+      <select class="office-select" id="dp-status">
+        <option value="quote">📝 عرض سعر</option><option value="work">⚙️ شغّال</option><option value="review">👀 عند الزبون للتجربة</option><option value="done">✅ تسلّم</option>
+      </select>
+      <label class="f" for="dp-notes">شو بدو الزبون؟ <span class="opt">(اختياري)</span></label>
+      <textarea class="out-box" id="dp-notes" rows="3" maxlength="600"></textarea>
+      <p class="err" id="dp-err" hidden></p>
+      <div class="stack">
+        <button type="submit" class="btn btn-primary">احفظ</button>
+        <button type="button" class="btn btn-outline" id="dp-cancel">إلغاء</button>
+      </div>
+    </form>
+    <div class="card">
+      <div class="chips-row" role="group" aria-label="فرز المشاريع">
+        <button type="button" class="chip-btn" data-dpfilter="open" aria-pressed="true">شغّالين</button>
+        <button type="button" class="chip-btn" data-dpfilter="owed" aria-pressed="false">باقي مصاري</button>
+        <button type="button" class="chip-btn" data-dpfilter="all" aria-pressed="false">الكل</button>
+      </div>
+      <ul class="k-list" id="dp-list"></ul>
+      <p class="muted center" id="dp-empty"></p>
+    </div>
+  </section>
+
+  <!-- ============ البرمجة: عرض سعر ============ -->
+  <section class="desk-panel" id="desk-dquote" hidden>
+    <div class="card">
+      <h1>🧾 عرض سعر</h1>
+      <p class="muted">اكتب شو رح تعمل وقديش كل شغلة، وبيطلع عرض مرتّب تبعتو للزبون.</p>
+      <label class="f" for="dq-client">الزبون</label>
+      <input type="text" class="office-input" id="dq-client" maxlength="60" autocomplete="off" placeholder="الاسم">
+      <label class="f" for="dq-phone">رقم الزبون <span class="opt">(اختياري)</span></label>
+      <input type="tel" class="office-input" id="dq-phone" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="03123456" dir="ltr">
+      <label class="f" for="dq-title">المشروع</label>
+      <input type="text" class="office-input" id="dq-title" maxlength="70" autocomplete="off" placeholder="مثلاً: موقع لمحل ألبسة">
+      <label class="f" for="dq-cur">العملة</label>
+      <select class="office-select" id="dq-cur"><option value="USD">$ دولار</option><option value="LBP">ل.ل. ليرة</option></select>
+      <h2>البنود</h2>
+      <div id="dq-rows"></div>
+      <button type="button" class="btn btn-outline" id="dq-add">+ بند</button>
+      <label class="f" for="dq-time">مدة التسليم</label>
+      <input type="text" class="office-input" id="dq-time" maxlength="40" autocomplete="off" placeholder="مثلاً: أسبوعين">
+      <label class="f" for="dq-terms">طريقة الدفع</label>
+      <input type="text" class="office-input" id="dq-terms" maxlength="80" autocomplete="off" value="نص المبلغ بالبداية، والباقي عند التسليم">
+      <label class="f" for="dq-out">العرض</label>
+      <textarea class="out-box" id="dq-out" rows="12"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="dq-out">نسخ العرض</button>
+        <a class="btn btn-wa" id="dq-wa" href="#" target="_blank" rel="noopener">ابعتو عالواتساب</a>
+        <button type="button" class="btn btn-outline" id="dq-save">حوّلو لمشروع</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ البرمجة: أعمالنا ============ -->
+  <section class="desk-panel" id="desk-dportfolio" hidden>
+    <div class="card">
+      <h1>🖼️ أعمالنا</h1>
+      <p class="muted">الشغل يلي عملتو، حتى تفرجيه للزباين الجداد.</p>
+      <ul class="k-list" id="df-list"></ul>
+      <button type="button" class="btn btn-outline" id="df-new">+ زيد شغل</button>
+    </div>
+    <form class="card" id="df-form" novalidate hidden>
+      <h2>شغل جديد</h2>
+      <label class="f" for="df-name">الاسم</label>
+      <input type="text" class="office-input" id="df-name" maxlength="60" autocomplete="off">
+      <label class="f" for="df-type">النوع</label>
+      <select class="office-select" id="df-type"><option>تطبيق موبايل</option><option>موقع ويب</option><option>متجر أونلاين</option><option>نظام إدارة</option><option>غير شي</option></select>
+      <label class="f" for="df-link">الرابط <span class="opt">(اختياري)</span></label>
+      <input type="url" class="office-input" id="df-link" dir="ltr" autocomplete="off" placeholder="https://...">
+      <label class="f" for="df-desc">شو بيعمل؟</label>
+      <input type="text" class="office-input" id="df-desc" maxlength="140" autocomplete="off">
+      <p class="err" id="df-err" hidden></p>
+      <div class="stack">
+        <button type="submit" class="btn btn-primary">احفظ</button>
+        <button type="button" class="btn btn-outline" id="df-cancel">إلغاء</button>
+      </div>
+    </form>
+    <div class="card">
+      <h2>ابعت أعمالك لزبون</h2>
+      <textarea class="out-box" id="df-out" rows="9"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="df-out">نسخ</button>
+        <a class="btn btn-wa" data-wa-from="df-out" href="#" target="_blank" rel="noopener">افتح بواتساب</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ البرمجة: إعلان ============ -->
+  <section class="desk-panel" id="desk-dpost" hidden>
+    <div class="card">
+      <h1>📣 إعلان البرمجة</h1>
+      <p class="muted">صورة وكابشن لخدمات Salah Group برمجة.</p>
+      <label class="f" for="dd-type">شو بدك تعلن؟</label>
+      <select class="office-select" id="dd-type">
+        <option value="all">كل الخدمات</option><option value="app">تطبيقات موبايل</option><option value="web">مواقع ويب</option><option value="store">متاجر أونلاين</option>
+      </select>
+      <div class="canvas-wrap"><canvas id="dd-canvas" width="1080" height="1080" aria-label="معاينة الإعلان"></canvas></div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="dd-download">نزّل الصورة</button>
+        <button type="button" class="btn btn-outline" id="dd-share" hidden>شارك الصورة</button>
+      </div>
+      <label class="f" for="dd-caption">الكابشن</label>
+      <textarea class="out-box" id="dd-caption" rows="7"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="dd-caption">نسخ الكابشن</button>
+        <a class="btn btn-wa" data-wa-from="dd-caption" href="#" target="_blank" rel="noopener">افتح بواتساب</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ المطبخ: صنف اليوم ============ -->
   <section class="desk-panel" id="desk-kspecial" hidden>
     <div class="card">
@@ -779,18 +922,19 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=12"></script>
-<script src="assets/js/appdata.js?v=12"></script>
-<script src="assets/js/admin.js?v=12"></script>
-<script src="assets/js/office.js?v=12"></script>
-<script src="assets/js/scene.js?v=12"></script>
-<script src="assets/js/customers.js?v=12"></script>
-<script src="assets/js/kitchen.js?v=12"></script>
-<script src="assets/js/social.js?v=12"></script>
-<script src="assets/js/mp4mux.js?v=12"></script>
-<script src="assets/js/mp4fix.js?v=12"></script>
-<script src="assets/js/video.js?v=12"></script>
-<script src="assets/js/lock.js?v=12"></script>
-<script type="module" src="assets/js/manager.js?v=12"></script>
+<script src="assets/js/common.js?v=13"></script>
+<script src="assets/js/appdata.js?v=13"></script>
+<script src="assets/js/admin.js?v=13"></script>
+<script src="assets/js/office.js?v=13"></script>
+<script src="assets/js/scene.js?v=13"></script>
+<script src="assets/js/customers.js?v=13"></script>
+<script src="assets/js/kitchen.js?v=13"></script>
+<script src="assets/js/dev.js?v=13"></script>
+<script src="assets/js/social.js?v=13"></script>
+<script src="assets/js/mp4mux.js?v=13"></script>
+<script src="assets/js/mp4fix.js?v=13"></script>
+<script src="assets/js/video.js?v=13"></script>
+<script src="assets/js/lock.js?v=13"></script>
+<script type="module" src="assets/js/manager.js?v=13"></script>
 </body>
 </html>

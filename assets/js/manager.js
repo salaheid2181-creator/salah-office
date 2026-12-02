@@ -64,7 +64,8 @@ function waHref(phone, text) {
 const DESKS = {
   ushare: "📶 اليوشير", customers: "📒 الزبائن والديون", tasks: "📋 المهام", replies: "💬 ردود جاهزة",
   marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل",
-  kmenu: "🍽️ منيو المطبخ", kcost: "🧮 كلفة المطبخ", korders: "🧾 طلبيات المطبخ", kspecial: "⭐ صنف اليوم"
+  kmenu: "🍽️ منيو المطبخ", kcost: "🧮 كلفة المطبخ", korders: "🧾 طلبيات المطبخ", kspecial: "⭐ صنف اليوم",
+  dprojects: "💼 مشاريع البرمجة", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان البرمجة"
 };
 function openDeskButton(name, label) {
   addAction(label || ("افتح " + DESKS[name]), null, () => { SGOffice.showDesk(name); $("desk-" + name).scrollIntoView({ behavior: "smooth" }); });
@@ -447,6 +448,53 @@ const TOOLS = [
     }
   },
   {
+    name: "dev_projects",
+    description: "مشاريع قسم البرمجة (تطبيقات ومواقع للزباين): action=list بيرجّع المشاريع (all=true للكل مع يلي خلصوا) مع السعر والمدفوع والباقي والمرحلة وموعد التسليم. action=add بيزيد مشروع (title, client, phone اختياري, type, price, currency USD أو LBP, due YYYY-MM-DD اختياري, status: quote/work/review/done). action=status بيغيّر مرحلة مشروع (title أو client, status). action=payment بيسجّل دفعة (title أو client, amount). سجّل بس إذا طلب صاحب الشغل.",
+    input_schema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "add", "status", "payment"] }, all: { type: "boolean" },
+        title: { type: "string" }, client: { type: "string" }, phone: { type: "string" }, type: { type: "string" },
+        price: { type: "number" }, currency: { type: "string", enum: ["USD", "LBP"] }, due: { type: "string" },
+        status: { type: "string", enum: ["quote", "work", "review", "done"] }, amount: { type: "number" }
+      },
+      required: ["action"],
+      additionalProperties: false
+    },
+    run(i) {
+      const D = window.SGDev;
+      if (!D) return { error: "قسم البرمجة مش جاهز" };
+      const all = D.projects();
+      const show = p => ({ title: p.title, client: p.client, type: p.type, price: D.money(p.price, p.currency), paid: D.money(p.paid || 0, p.currency), left: D.money(D.left(p), p.currency), stage: D.status[p.status], due: p.due || "", due_note: D.dueText(p) });
+      if (i.action === "list") return all.filter(p => i.all || p.status !== "done").map(show);
+      if (i.action === "add") {
+        const title = String(i.title || "").trim(), client = String(i.client || "").trim();
+        if (!title || !client) return { error: "بدها اسم المشروع والزبون" };
+        if (!(Number(i.price) >= 0)) return { error: "شو السعر؟" };
+        let phone = "";
+        if (i.phone) { phone = SG.normalizeNumber(i.phone); if (!phone) return { error: "الرقم مش صحيح" }; }
+        const p = D.add({ title, client, phone, type: i.type || "غير شي", price: Number(i.price), currency: i.currency === "LBP" ? "LBP" : "USD", due: /^\d{4}-\d{2}-\d{2}$/.test(i.due || "") ? i.due : "", status: i.status || "quote" });
+        return { ok: true, project: show(p) };
+      }
+      const q = norm(i.title || i.client || "");
+      if (!q) return { error: "أي مشروع؟" };
+      const hit = all.filter(p => norm(p.title + " " + p.client).indexOf(q) >= 0);
+      if (!hit.length) return { error: "ما لقيت المشروع", projects: all.map(p => p.title) };
+      if (hit.length > 1) return { error: "في أكتر من مشروع، حدّد", matches: hit.map(p => p.title) };
+      const p = hit[0];
+      if (i.action === "status") {
+        if (!i.status) return { error: "لأي مرحلة؟" };
+        D.set(p.id, x => { x.status = i.status; });
+        return { ok: true, project: p.title, stage: D.status[i.status] };
+      }
+      const amount = Number(i.amount);
+      if (!(amount > 0)) return { error: "قديش دفع؟" };
+      if (amount > D.left(p) + 0.001) return { error: "الدفعة أكبر من الباقي (" + D.money(D.left(p), p.currency) + ")، اسأل" };
+      D.set(p.id, x => { x.paid = (x.paid || 0) + amount; });
+      return { ok: true, project: p.title, paid_now: D.money(amount, p.currency), left: D.money(D.left(p) - amount, p.currency) };
+    }
+  },
+  {
     name: "open_desk",
     description: "بيطلّع زر بيفتح مكتب معيّن، إذا صاحب المحل بدو يشتغل فيه بإيدو أو إذا الشغلة ما إلها أداة. desk: ushare, customers, tasks, replies, marketing, social, video, check, report.",
     input_schema: { type: "object", properties: { desk: { type: "string", enum: Object.keys(DESKS) } }, required: ["desk"], additionalProperties: false },
@@ -470,8 +518,9 @@ const TOOLS = [
 ];
 
 // ================= التعليمات =================
-const SYSTEM = `إنت "المدير" تبع Salah Group بلبنان. Salah Group إلها أقسام: التلفونات (كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات)، والمطبخ (أصناف أكل وطلبيات)، والبرمجة (تطبيقات ومواقع)، والمونتاج الديني (فيديوهات للجامع). قسم البرمجة والمونتاج لسا قيد التجهيز وما إلهن أدوات. صاحب الشغل بيحكي معك من تلفونو.
+const SYSTEM = `إنت "المدير" تبع Salah Group بلبنان. Salah Group إلها أقسام: التلفونات (كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات)، والمطبخ (أصناف أكل وطلبيات)، والبرمجة (تطبيقات ومواقع)، والمونتاج الديني (فيديوهات للجامع). قسم المونتاج لسا قيد التجهيز وما إلو أدوات. صاحب الشغل بيحكي معك من تلفونو.
 - للمطبخ: kitchen_menu للأصناف، kitchen_orders للطلبيات. ما تخلط أسعار المطبخ بأسعار التلفونات.
+- للبرمجة: dev_projects للمشاريع. لعرض سعر أو أعمالنا أو إعلان البرمجة استعمل open_desk (dquote، dportfolio، dpost).
 
 شغلك:
 - تفهم شو بدو صاحب المحل وتشغّل المكاتب كلها بالأدوات: الزبائن والديون، المهام، روابط اليوشير، الأسعار من التطبيق، الردود الجاهزة، بوستات التسويق، صور النشر، جدول النشر، استوديو الفيديو، وغلطات التطبيق.

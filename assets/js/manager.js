@@ -43,6 +43,32 @@ function balanceOf(c) {
   return { LBP: b.LBP, USD: b.USD, text: (window.SGCustomers && SGCustomers.balanceText({ LBP: Math.max(b.LBP, 0), USD: Math.max(b.USD, 0) })) || "خالص" };
 }
 
+const ALL_SECTIONS = ["recharges", "internet", "accessory", "cover", "cover_samsung", "cover_infinix", "cover_tecno"];
+// منستنّى الأسعار، وبعدين دورة وحدة حتى المكاتب التانية تكون خلّصت تعبّي حالها
+async function settle(sections) { await SGApp.load(sections || ALL_SECTIONS); await new Promise(r => setTimeout(r, 0)); }
+function fire(id) { $(id).dispatchEvent(new Event("change")); }
+// بيختار موديل الكفرات من القائمة، وإذا ما لقاه بيرجّع شو في
+function pickModel(select, model) {
+  const m = norm(model).replace(/^ايفون/, "iphone").replace(/^سامسونج/, "samsung");
+  const opts = Array.from(select.options);
+  const opt = opts.find(o => norm(o.textContent) === m) || opts.find(o => norm(o.textContent).indexOf(m) >= 0);
+  if (!opt) return { error: "ما لقيت هالموديل", models: opts.map(o => o.textContent).slice(0, 40) };
+  select.value = opt.value;
+  return null;
+}
+function waHref(phone, text) {
+  let to = "";
+  if (phone) { const p = SG.normalizeNumber(phone); if (!p) return null; to = "961" + p.replace(/^0/, ""); }
+  return "https://wa.me/" + to + "?text=" + encodeURIComponent(text);
+}
+const DESKS = {
+  ushare: "📶 اليوشير", customers: "📒 الزبائن والديون", tasks: "📋 المهام", replies: "💬 ردود جاهزة",
+  marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل"
+};
+function openDeskButton(name, label) {
+  addAction(label || ("افتح " + DESKS[name]), null, () => { SGOffice.showDesk(name); $("desk-" + name).scrollIntoView({ behavior: "smooth" }); });
+}
+
 function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 function isoToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
@@ -253,8 +279,105 @@ const TOOLS = [
       const fmt = document.querySelector('[data-vformat="' + (i.format || "story") + '"]');
       tpl.dispatchEvent(new Event("change"));
       if (fmt) fmt.click();
-      addAction("🎬 افتح الاستوديو", null, () => { SGOffice.showDesk("video"); $("desk-video").scrollIntoView({ behavior: "smooth" }); });
+      openDeskButton("video", "🎬 افتح الاستوديو");
       return { ok: true, note: "الاستوديو جاهز، صاحب المحل بيكبس اعمل الفيديو" };
+    }
+  },
+  {
+    name: "ready_reply",
+    description: "الردود الجاهزة لزبون، بالأسعار الحقيقية من التطبيق. type: ushare (أسعار اليوشير), alfa, touch (أسعار الكروت), covers (كفرات لموديل، مع model), activate (طريقة تفعيل اليوشير), closed (المحل مسكّر), thanks (شكراً عالطلب), saved (ردود صاحب المحل المحفوظة: بلا title بترجع اللائحة، ومع title بيرجع الرد). phone اختياري. بيرجّع النص وبيطلّع زر واتساب.",
+    input_schema: { type: "object", properties: { type: { type: "string", enum: ["ushare", "alfa", "touch", "covers", "activate", "closed", "thanks", "saved"] }, model: { type: "string" }, title: { type: "string" }, phone: { type: "string" } }, required: ["type"], additionalProperties: false },
+    async run(i) {
+      let text;
+      if (i.type === "saved") {
+        const saved = store("sg_replies", []);
+        if (!i.title) return { saved: saved.map(r => r.title) };
+        const t = norm(i.title);
+        const hit = saved.find(r => norm(r.title) === t) || saved.find(r => norm(r.title).indexOf(t) >= 0);
+        if (!hit) return { error: "ما لقيت رد محفوظ بهالاسم", saved: saved.map(r => r.title) };
+        text = hit.text;
+      } else {
+        await settle();
+        $("reply-type").value = i.type;
+        if (i.type === "covers") {
+          if (!i.model) return { error: "أي موديل؟" };
+          const miss = pickModel($("reply-model"), i.model);
+          if (miss) return miss;
+        }
+        fire("reply-type");
+        text = $("reply-out").value;
+        if (!text || /عم نحمّل/.test(text)) return { error: "الأسعار لسا ما وصلت من التطبيق، جرّب كمان شوي" };
+      }
+      const href = waHref(i.phone, text);
+      if (!href) return { error: "الرقم مش صحيح" };
+      addAction("ابعت الرد على واتساب", href);
+      return { ok: true, text, whatsapp_button_shown: true };
+    }
+  },
+  {
+    name: "marketing_post",
+    description: "بوست جاهز من مكتب التسويق (للستوري والجروبات وواتساب)، بالأسعار الحقيقية. type: offers (العروض), ushare, cards (ألفا وتاتش), bundles (باقات إنترنت), covers (مع model), accessories, shop (تعريف بالمحل). بيرجّع النص وبيطلّع أزرار نسخ وواتساب. إذا بدو كابشن مختلف فيك تكتبو إنت.",
+    input_schema: { type: "object", properties: { type: { type: "string", enum: ["offers", "ushare", "cards", "bundles", "covers", "accessories", "shop"] }, model: { type: "string" } }, required: ["type"], additionalProperties: false },
+    async run(i) {
+      await settle();
+      $("post-type").value = i.type;
+      if (i.type === "covers") {
+        if (!i.model) return { error: "أي موديل؟" };
+        const miss = pickModel($("post-model"), i.model);
+        if (miss) return miss;
+      }
+      fire("post-type");
+      const text = $("post-out").value;
+      if (!text || /عم نحمّل/.test(text)) return { error: "المنتجات لسا ما وصلت من التطبيق، جرّب كمان شوي" };
+      addAction("📋 انسخ البوست", null, () => SG.copyText(text));
+      addAction("افتح بواتساب", waHref("", text));
+      return { ok: true, text, buttons_shown: true };
+    }
+  },
+  {
+    name: "make_image",
+    description: "بيعمل صورة جاهزة للنشر (بلوغو المحل والأسعار الحقيقية) وبيعرضها بالمحادثة مع زر تنزيل ومشاركة. type: ushare, alfa, touch, weekly, gift, offers, shop, custom (مع title لحد 40 حرف و text). format: story (ستوري وتيكتوك) أو post (بوست فيسبوك مربّع).",
+    input_schema: { type: "object", properties: { type: { type: "string", enum: ["ushare", "alfa", "touch", "weekly", "gift", "offers", "shop", "custom"] }, format: { type: "string", enum: ["story", "post"] }, title: { type: "string" }, text: { type: "string" } }, required: ["type"], additionalProperties: false },
+    async run(i) {
+      await settle(["recharges", "internet", "accessory"]);
+      if (i.type === "custom") {
+        if (!i.title && !i.text) return { error: "الصورة الخاصة بدها عنوان أو نص" };
+        $("img-title").value = String(i.title || "").slice(0, 40);
+        $("img-text").value = String(i.text || "");
+      }
+      $("img-type").value = i.type;
+      fire("img-type");
+      const fmt = document.querySelector('[data-format="' + (i.format || "story") + '"]');
+      if (fmt) fmt.click();
+      const blob = await new Promise(r => $("img-canvas").toBlob(r, "image/png"));
+      if (!blob) return { error: "ما زبط رسم الصورة" };
+      const name = "salah-group-" + i.type + "-" + (i.format || "story") + ".png";
+      const url = URL.createObjectURL(blob);
+      const img = document.createElement("img");
+      img.className = "mgr-img";
+      img.src = url;
+      img.alt = "الصورة يلي عملها المدير";
+      logEl.appendChild(img);
+      const a = document.createElement("a");
+      a.className = "btn btn-wa btn-sm mgr-action";
+      a.href = url; a.download = name; a.textContent = "⬇️ نزّل الصورة";
+      logEl.appendChild(a);
+      const file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        addAction("شارك الصورة", null, () => navigator.share({ files: [file] }).catch(() => {}));
+      }
+      logEl.scrollTop = logEl.scrollHeight;
+      return { ok: true, shown_in_chat: true };
+    }
+  },
+  {
+    name: "open_desk",
+    description: "بيطلّع زر بيفتح مكتب معيّن، إذا صاحب المحل بدو يشتغل فيه بإيدو أو إذا الشغلة ما إلها أداة. desk: ushare, customers, tasks, replies, marketing, social, video, check, report.",
+    input_schema: { type: "object", properties: { desk: { type: "string", enum: Object.keys(DESKS) } }, required: ["desk"], additionalProperties: false },
+    run(i) {
+      if (!DESKS[i.desk]) return { error: "مكتب مش معروف" };
+      openDeskButton(i.desk);
+      return { ok: true, button_shown: true };
     }
   },
   {
@@ -274,7 +397,8 @@ const TOOLS = [
 const SYSTEM = `إنت "المدير" بمكتب Salah Group، محل موبايلات بلبنان: كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات. صاحب المحل بيحكي معك من تلفونو.
 
 شغلك:
-- تفهم شو بدو صاحب المحل وتشغّل المكاتب بالأدوات: الزبائن والديون، المهام، روابط اليوشير، الأسعار من التطبيق، جدول النشر، استوديو الفيديو، وغلطات التطبيق.
+- تفهم شو بدو صاحب المحل وتشغّل المكاتب كلها بالأدوات: الزبائن والديون، المهام، روابط اليوشير، الأسعار من التطبيق، الردود الجاهزة، بوستات التسويق، صور النشر، جدول النشر، استوديو الفيديو، وغلطات التطبيق.
+- إذا طلب رد لزبون، جرّب ready_reply أول. إذا طلب صورة، استعمل make_image. إذا بدو يشتغل بإيدو بمكتب، استعمل open_desk.
 - تحكي باللهجة اللبنانية، قصير وواضح، متل موظف شاطر. جمل قصيرة، وبلا مقدمات.
 - الأسعار: دايماً من get_prices. ما تخترع ولا سعر. إذا سعر مش موجود قول "اسأل".
 - الديون: سجّل بس إذا طلب بوضوح ("سجّل"، "زيد عليه"، "دفع"). إذا المبلغ أو الزبون أو العملة مش واضحين، اسأل قبل ما تسجّل. "ألف" = 1000، "مليون" = 1000000، "دولار" أو "$" = USD، وإلا ليرة LBP.
@@ -337,7 +461,7 @@ function errorText(e) {
   if (e instanceof Anthropic.AuthenticationError) return "المفتاح غلط أو انمحى. شيك عليه بالإعدادات تحت.";
   if (e instanceof Anthropic.PermissionDeniedError) return "المفتاح ما إلو صلاحية. شيك بحسابك عـ console.anthropic.com.";
   if (e instanceof Anthropic.RateLimitError) return "في ضغط هلّق، جرّب كمان شوي.";
-  if (e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message || "")) return "خلص الرصيد بحساب Claude. زيد رصيد من Billing.";
+  if (e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message || "")) return "خلص الرصيد بحساب Claude. زيد رصيد من Billing، أو اكبس \"🙋 شغلي أنا\" فوق وكفّي شغلك بإيدك.";
   if (e instanceof Anthropic.BadRequestError) return "في مشكلة بالطلب: " + (e.message || "");
   if (e instanceof Anthropic.APIConnectionError) return "ما في نت أو ما قدرت أوصل لـ Claude. جرّب كمان مرة.";
   if (e instanceof Anthropic.APIError) return "صار خطأ من Claude (" + e.status + "). جرّب كمان مرة.";

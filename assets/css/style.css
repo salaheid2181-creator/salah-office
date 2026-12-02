@@ -1156,3 +1156,42 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .mgr-cost { font-size: 13px; margin: 8px 0 0; text-align: center; }
 .mgr-cost:empty { display: none; }
 #mgr-setup .steps li { padding: 4px 0; }
+
+/* ===== صورة من المدير ===== */
+.mgr-img {
+  align-self: flex-end;
+  max-width: 70%;
+  max-height: 340px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+/* ===== التبديل: شغل المدير / شغلي أنا ===== */
+.mode-switch {
+  max-width: 480px;
+  margin: 12px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0, 0, 0, .25);
+  border-radius: 14px;
+}
+.mode-switch button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.mode-switch button[aria-pressed="true"] { background: #fff; color: #7a0c28; }
+.mode-switch button:focus-visible { outline: 3px solid #e6c587; outline-offset: 2px; }
+.mode-boss .desk-grid, .mode-boss .staff { display: none; }
+.mode-me .desk-boss { display: none; }
+.back-boss { display: none; margin-bottom: 12px; }
+.mode-boss:not([data-desk="manager"]) .back-boss { display: flex; }

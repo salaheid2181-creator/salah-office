@@ -43,8 +43,40 @@
       renderReport();
       if (window.SGAdmin) SGAdmin.renderLog();
     }
+    document.body.setAttribute("data-desk", name);
     if (history.replaceState) history.replaceState(null, "", "#" + name);
   }
+
+  // ================= مين بيشتغل: المدير ولا أنا =================
+  // "شغل المدير": بس المدير (بيصرف من رصيد Claude). "شغلي أنا": كل المكاتب بالإيد، ببلاش.
+  var MODE = "sg_mode";
+  function getMode() {
+    var m = null, k = "";
+    try { m = localStorage.getItem(MODE); k = localStorage.getItem("sg_mgr_key") || ""; } catch (e) {}
+    if (m === "boss" || m === "me") return m;
+    return k ? "boss" : "me";
+  }
+  function setMode(m) {
+    try { localStorage.setItem(MODE, m); } catch (e) {}
+    document.body.classList.toggle("mode-boss", m === "boss");
+    document.body.classList.toggle("mode-me", m === "me");
+    document.querySelectorAll("[data-mode]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false");
+    });
+    var cur = document.body.getAttribute("data-desk");
+    if (m === "boss" && cur !== "manager") showDesk("manager");
+    if (m === "me" && (!cur || cur === "manager")) showDesk("ushare");
+  }
+  document.querySelectorAll("[data-mode]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setMode(b.getAttribute("data-mode"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  $("back-boss").addEventListener("click", function () {
+    showDesk("manager");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   desks.forEach(function (d) {
     d.addEventListener("click", function () { showDesk(d.getAttribute("data-desk")); });
   });
@@ -553,6 +585,8 @@
 
   var start = (location.hash || "").slice(1);
   if (document.querySelector('[data-desk="' + start + '"]')) showDesk(start);
+  else document.body.setAttribute("data-desk", "manager");
+  setMode(getMode());
 
   var status = $("app-status");
   status.textContent = "عم نحمّل المنتجات والأسعار من التطبيق...";

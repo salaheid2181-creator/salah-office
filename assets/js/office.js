@@ -35,7 +35,7 @@
   var JOB_NAMES = {
     ushare: "📶 اليوشير", replies: "💬 ردود جاهزة",
     customers: "📒 الزبائن والديون", report: "📊 التقرير والسجل",
-    marketing: "📣 بوستات", social: "📱 السوشيال", video: "🎬 الفيديو",
+    marketing: "📣 بوستات", social: "📱 السوشيال", video: "🎬 الفيديو", pstats: "📊 الزباين بالصفحة",
     tasks: "📋 المهام", check: "🔍 فحص المتجر",
     kmenu: "🍽️ المنيو", kcost: "🧮 الكلفة والربح", korders: "🧾 الطلبيات", kspecial: "⭐ صنف اليوم",
     dprojects: "💼 المشاريع", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان",

@@ -1448,3 +1448,12 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
   background: #127a3a; color: #fff; border: 0; border-radius: 14px; padding: 14px; font: 800 15px Cairo, sans-serif;
   box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer;
 }
+
+/* ================= الزباين بالصفحة ================= */
+.ps-cards { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.ps-list { list-style: none; margin: 0; padding: 0; }
+.ps-list li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.ps-list li:last-child { border-bottom: 0; }
+.ps-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ps-count { background: var(--red-soft, rgba(122,12,40,.1)); color: var(--red); border-radius: 999px; padding: 2px 10px; font-weight: 800; min-width: 34px; text-align: center; }
+.ps-empty { justify-content: center; }

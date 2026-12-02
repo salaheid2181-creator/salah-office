@@ -5,5 +5,18 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // إحصائيات صفحة الزبائن: أي زائر بيقدر يزيد سطر بشكل محدّد بس (ما بيقدر يقرا ولا يعدّل)،
+    // وبس صاحب المكتب بيقرا ويمحي.
+    match /site_events/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['type', 'v', 'n', 'day', 't'])
+        && request.resource.data.keys().hasAll(['type', 'v', 'n', 'day', 't'])
+        && request.resource.data.type in ['view', 'product', 'search', 'miss', 'order', 'fav', 'video']
+        && request.resource.data.v is string && request.resource.data.v.size() <= 80
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n < 1000
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.t == request.time;
+      allow read, delete: if request.auth != null && request.auth.uid == 'olHLRMQwv1PLVlqB3FSIkfMhTN63';
+    }
   }
 }

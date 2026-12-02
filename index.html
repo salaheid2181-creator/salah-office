@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=16">
+<link rel="stylesheet" href="assets/css/style.css?v=17">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -60,7 +60,7 @@
       <button type="button" class="desk emp-accounts" role="tab" data-desk="customers" data-jobs="customers report" data-floor="phones" aria-selected="false">
         <b>📒 المحاسب</b><span class="desk-count" id="count-customers"></span><span class="desk-count" id="count-report" hidden></span>
       </button>
-      <button type="button" class="desk emp-marketing" role="tab" data-desk="marketing" data-jobs="marketing social video" data-floor="phones" aria-selected="false">
+      <button type="button" class="desk emp-marketing" role="tab" data-desk="marketing" data-jobs="marketing social video pstats" data-floor="phones" aria-selected="false">
         <b>📣 التسويق</b><span class="desk-count" id="count-social"></span>
       </button>
       <button type="button" class="desk emp-office" role="tab" data-desk="tasks" data-jobs="tasks check" data-floor="phones" aria-selected="false">
@@ -453,6 +453,30 @@
         <button type="button" class="text-link" id="plan-clear-done" hidden>امحي يلي انتشروا</button>
       </div>
     </div>
+  </section>
+
+  <!-- ============ الزباين بالصفحة (pagestats.js) ============ -->
+  <section class="desk-panel" id="desk-pstats" hidden>
+    <div class="card">
+      <h1>📊 الزباين بالصفحة</h1>
+      <p class="muted">شو عم يعملوا الناس على صفحة Salah Group. ما منعرف مين هنّي، بس شو فتحوا ودوّروا.</p>
+      <div class="chips-row" role="group" aria-label="المدة">
+        <button type="button" class="chip-btn" data-pperiod="1" aria-pressed="false">اليوم</button>
+        <button type="button" class="chip-btn" data-pperiod="7" aria-pressed="true">7 أيام</button>
+        <button type="button" class="chip-btn" data-pperiod="30" aria-pressed="false">30 يوم</button>
+      </div>
+      <p class="muted" id="ps-status" hidden></p>
+      <div id="ps-body" hidden>
+        <div class="log-stats ps-cards" id="ps-cards"></div>
+      </div>
+      <button type="button" class="btn btn-outline" id="ps-refresh">حدّث الأرقام</button>
+    </div>
+    <div class="card"><h2>🔎 دوّروا وما لقوا</h2><p class="muted">هيدي شغلات بدّن ياها الناس وما لقوها عندك: فكّر تجيبها.</p><ol class="ps-list" id="ps-miss"></ol></div>
+    <div class="card"><h2>👀 أكتر منتجات انفتحت</h2><ol class="ps-list" id="ps-products"></ol></div>
+    <div class="card"><h2>🔎 أكتر شي بحثوا عنو</h2><ol class="ps-list" id="ps-search"></ol></div>
+    <div class="card"><h2>❤️ بالمفضّلة</h2><ol class="ps-list" id="ps-favs"></ol></div>
+    <div class="card"><h2>🚪 من وين إجوا</h2><ol class="ps-list" id="ps-sources"></ol></div>
+    <div class="card"><h2>🎬 فيديو اليوشير</h2><ol class="ps-list" id="ps-video"></ol></div>
   </section>
 
   <!-- ============ استوديو الفيديو ============ -->
@@ -1049,21 +1073,22 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=16"></script>
-<script src="assets/js/appdata.js?v=16"></script>
-<script src="assets/js/admin.js?v=16"></script>
-<script src="assets/js/office.js?v=16"></script>
-<script src="assets/js/scene.js?v=16"></script>
-<script src="assets/js/customers.js?v=16"></script>
-<script src="assets/js/kitchen.js?v=16"></script>
-<script src="assets/js/dev.js?v=16"></script>
-<script src="assets/js/media.js?v=16"></script>
-<script src="assets/js/social.js?v=16"></script>
-<script src="assets/js/mp4mux.js?v=16"></script>
-<script src="assets/js/mp4fix.js?v=16"></script>
-<script src="assets/js/video.js?v=16"></script>
-<script src="assets/js/lock.js?v=16"></script>
-<script type="module" src="assets/js/manager.js?v=16"></script>
-<script type="module" src="assets/js/cloud.js?v=16"></script>
+<script src="assets/js/common.js?v=17"></script>
+<script src="assets/js/appdata.js?v=17"></script>
+<script src="assets/js/admin.js?v=17"></script>
+<script src="assets/js/office.js?v=17"></script>
+<script src="assets/js/scene.js?v=17"></script>
+<script src="assets/js/customers.js?v=17"></script>
+<script src="assets/js/kitchen.js?v=17"></script>
+<script src="assets/js/dev.js?v=17"></script>
+<script src="assets/js/media.js?v=17"></script>
+<script src="assets/js/social.js?v=17"></script>
+<script src="assets/js/mp4mux.js?v=17"></script>
+<script src="assets/js/mp4fix.js?v=17"></script>
+<script src="assets/js/video.js?v=17"></script>
+<script src="assets/js/lock.js?v=17"></script>
+<script type="module" src="assets/js/manager.js?v=17"></script>
+<script type="module" src="assets/js/cloud.js?v=17"></script>
+<script type="module" src="assets/js/pagestats.js?v=17"></script>
 </body>
 </html>

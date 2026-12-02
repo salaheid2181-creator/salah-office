@@ -66,7 +66,8 @@ const DESKS = {
   marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل",
   kmenu: "🍽️ منيو المطبخ", kcost: "🧮 كلفة المطبخ", korders: "🧾 طلبيات المطبخ", kspecial: "⭐ صنف اليوم",
   dprojects: "💼 مشاريع البرمجة", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان البرمجة",
-  mrequests: "🎬 طلبات المونتاج", mcalendar: "🌙 المناسبات", mcards: "🕌 بطاقات وتهاني", mannounce: "📢 إعلان درس"
+  mrequests: "🎬 طلبات المونتاج", mcalendar: "🌙 المناسبات", mcards: "🕌 بطاقات وتهاني", mannounce: "📢 إعلان درس",
+  pstats: "📊 الزباين بصفحة الزبائن (زيارات، بحث، منتجات)"
 };
 function openDeskButton(name, label) {
   addAction(label || ("افتح " + DESKS[name]), null, () => { SGOffice.showDesk(name); $("desk-" + name).scrollIntoView({ behavior: "smooth" }); });

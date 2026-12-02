@@ -1,7 +1,7 @@
 // بيخلّي المكتب يشتغل متل تطبيق، ويفتح حتى لو النت ضعيف.
 // دايماً منجرّب النت أول (حتى تطلع آخر نسخة)، وإذا ما في نت منفتح النسخة المحفوظة.
 // أسعار ومنتجات التطبيق (firestore) ما منحفظها: لازم تكون دايماً جديدة.
-var CACHE = "salah-office-v7";
+var CACHE = "salah-office-v8";
 var SHELL = [
   "./",
   "./assets/css/style.css",
@@ -39,14 +39,15 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== location.origin || url.pathname.indexOf(new URL("./", location.href).pathname) !== 0) return;
 
   e.respondWith(
-    fetch(req).then(function (res) {
+    // للملفات: منسأل السيرفر إذا في نسخة أجدد (ما منصدّق ذاكرة المتصفح)
+    fetch(req.mode === "navigate" ? req : new Request(req, { cache: "no-cache" })).then(function (res) {
       if (res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
       }
       return res;
     }).catch(function () {
-      return caches.match(req, { ignoreSearch: url.pathname.slice(-1) === "/" });
+      return caches.match(req, { ignoreSearch: true });
     })
   );
 });

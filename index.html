@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=10">
+<link rel="stylesheet" href="assets/css/style.css?v=11">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -43,27 +43,30 @@
 <main>
 
 
-  <!-- المكتب: المدير بالنص و4 موظفين، كل واحد عندو كذا شغلة (data-jobs) -->
+  <!-- مبنى Salah Group: 5 طوابق (scene.js). كل موظف إلو طابق (data-floor) وكذا شغلة (data-jobs) -->
+  <div class="elevator" id="elevator" role="group" aria-label="الطوابق"></div>
   <div class="office-scene" id="office-scene">
     <div class="scene-art" id="scene-art" aria-hidden="true"></div>
+    <div class="floor-tag" id="floor-tag" hidden></div>
+    <div class="floor-soon" id="floor-soon" hidden>🚧 الطابق قيد التجهيز، قريباً منحط موظفينو</div>
     <div class="desk-grid" role="tablist" aria-label="الموظفين">
-      <button type="button" class="desk desk-boss" role="tab" data-desk="manager" data-jobs="manager" aria-selected="true">
+      <button type="button" class="desk desk-boss" role="tab" data-desk="manager" data-jobs="manager" data-floor="admin" aria-selected="true">
         <b>👔 المدير</b><span class="desk-count" id="count-manager"></span><span class="boss-away">💤 برا، اكبس لتناديه</span>
       </button>
-      <button type="button" class="desk emp-service" role="tab" data-desk="ushare" data-jobs="ushare replies" aria-selected="false">
+      <button type="button" class="desk emp-service" role="tab" data-desk="ushare" data-jobs="ushare replies" data-floor="phones" aria-selected="false">
         <b>🙋 خدمة الزبائن</b><span class="desk-count" id="count-ushare"></span>
       </button>
-      <button type="button" class="desk emp-accounts" role="tab" data-desk="customers" data-jobs="customers report" aria-selected="false">
+      <button type="button" class="desk emp-accounts" role="tab" data-desk="customers" data-jobs="customers report" data-floor="phones" aria-selected="false">
         <b>📒 المحاسب</b><span class="desk-count" id="count-customers"></span><span class="desk-count" id="count-report" hidden></span>
       </button>
-      <button type="button" class="desk emp-marketing" role="tab" data-desk="marketing" data-jobs="marketing social video" aria-selected="false">
+      <button type="button" class="desk emp-marketing" role="tab" data-desk="marketing" data-jobs="marketing social video" data-floor="phones" aria-selected="false">
         <b>📣 التسويق</b><span class="desk-count" id="count-social"></span>
       </button>
-      <button type="button" class="desk emp-office" role="tab" data-desk="tasks" data-jobs="tasks check" aria-selected="false">
+      <button type="button" class="desk emp-office" role="tab" data-desk="tasks" data-jobs="tasks check" data-floor="phones" aria-selected="false">
         <b>📋 السكرتيرة</b><span class="desk-count" id="count-tasks"></span><span class="desk-count" id="count-check"></span>
       </button>
-      <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="صفحة الزبائن، بتفتح بصفحة جديدة">
-        <b>🚪 صفحة الزبائن</b>
+      <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="المدخل: صفحة الزبائن، بتفتح بصفحة جديدة" hidden>
+        <b>🚪 المدخل</b>
       </a>
     </div>
   </div>
@@ -642,17 +645,17 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=10"></script>
-<script src="assets/js/appdata.js?v=10"></script>
-<script src="assets/js/admin.js?v=10"></script>
-<script src="assets/js/office.js?v=10"></script>
-<script src="assets/js/scene.js?v=10"></script>
-<script src="assets/js/customers.js?v=10"></script>
-<script src="assets/js/social.js?v=10"></script>
-<script src="assets/js/mp4mux.js?v=10"></script>
-<script src="assets/js/mp4fix.js?v=10"></script>
-<script src="assets/js/video.js?v=10"></script>
-<script src="assets/js/lock.js?v=10"></script>
-<script type="module" src="assets/js/manager.js?v=10"></script>
+<script src="assets/js/common.js?v=11"></script>
+<script src="assets/js/appdata.js?v=11"></script>
+<script src="assets/js/admin.js?v=11"></script>
+<script src="assets/js/office.js?v=11"></script>
+<script src="assets/js/scene.js?v=11"></script>
+<script src="assets/js/customers.js?v=11"></script>
+<script src="assets/js/social.js?v=11"></script>
+<script src="assets/js/mp4mux.js?v=11"></script>
+<script src="assets/js/mp4fix.js?v=11"></script>
+<script src="assets/js/video.js?v=11"></script>
+<script src="assets/js/lock.js?v=11"></script>
+<script type="module" src="assets/js/manager.js?v=11"></script>
 </body>
 </html>

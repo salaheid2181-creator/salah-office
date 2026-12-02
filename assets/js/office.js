@@ -619,7 +619,7 @@
   buildPost();
 
   var start = (location.hash || "").slice(1);
-  if (document.querySelector('[data-desk="' + start + '"]')) showDesk(start);
+  if (start && /^[a-z]+$/.test(start) && document.getElementById("desk-" + start)) showDesk(start);
   else document.body.setAttribute("data-desk", "manager");
   setMode(getMode());
 

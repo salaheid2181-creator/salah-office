@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=11">
+<link rel="stylesheet" href="assets/css/style.css?v=12">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -64,6 +64,12 @@
       </button>
       <button type="button" class="desk emp-office" role="tab" data-desk="tasks" data-jobs="tasks check" data-floor="phones" aria-selected="false">
         <b>📋 السكرتيرة</b><span class="desk-count" id="count-tasks"></span><span class="desk-count" id="count-check"></span>
+      </button>
+      <button type="button" class="desk emp-chef" role="tab" data-desk="kmenu" data-jobs="kmenu kcost" data-floor="kitchen" aria-selected="false">
+        <b>👨‍🍳 الشيف</b><span class="desk-count" id="count-kmenu"></span>
+      </button>
+      <button type="button" class="desk emp-orders" role="tab" data-desk="korders" data-jobs="korders kspecial" data-floor="kitchen" aria-selected="false">
+        <b>🧾 الطلبيات</b><span class="desk-count" id="count-korders"></span>
       </button>
       <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="المدخل: صفحة الزبائن، بتفتح بصفحة جديدة" hidden>
         <b>🚪 المدخل</b>
@@ -623,6 +629,134 @@
     </div>
   </section>
 
+  <!-- ============ المطبخ: المنيو (الشيف) ============ -->
+  <section class="desk-panel" id="desk-kmenu" hidden>
+    <div class="card">
+      <h1>🍽️ منيو المطبخ</h1>
+      <p class="muted">أصناف Salah Group مطبخ وأسعارها. محفوظ عهالتلفون.</p>
+      <div class="log-stats" id="km-stats"></div>
+      <button type="button" class="btn btn-primary" id="km-new">+ صنف جديد</button>
+    </div>
+    <form class="card" id="km-form" novalidate hidden>
+      <h2 id="km-form-title">صنف جديد</h2>
+      <label class="f" for="km-name">اسم الصنف</label>
+      <input type="text" class="office-input" id="km-name" maxlength="60" autocomplete="off" placeholder="مثلاً: مجدرة">
+      <label class="f" for="km-price">السعر</label>
+      <div class="amount-row">
+        <input type="text" class="office-input" id="km-price" inputmode="decimal" autocomplete="off" placeholder="مثلاً 350000" dir="ltr">
+        <select class="office-select" id="km-cur" aria-label="العملة"><option value="LBP">ل.ل.</option><option value="USD">$</option></select>
+      </div>
+      <label class="f" for="km-unit">لكل</label>
+      <select class="office-select" id="km-unit">
+        <option>صحن</option><option>كيلو</option><option>حبة</option><option>علبة</option><option>سندويش</option><option>صينية</option><option>طبق كبير</option>
+      </select>
+      <label class="f" for="km-note">وصف <span class="opt">(اختياري)</span></label>
+      <input type="text" class="office-input" id="km-note" maxlength="120" autocomplete="off" placeholder="مثلاً: مع سلطة وخبز">
+      <p class="err" id="km-err" hidden></p>
+      <div class="stack">
+        <button type="submit" class="btn btn-primary">احفظ</button>
+        <button type="button" class="btn btn-outline" id="km-cancel">إلغاء</button>
+      </div>
+    </form>
+    <div class="card">
+      <h2>الأصناف</h2>
+      <ul class="k-list" id="km-list"></ul>
+      <p class="muted center" id="km-empty">لسا ما في أصناف. زيد أول صنف من فوق.</p>
+    </div>
+    <div class="card">
+      <h2>شارك المنيو</h2>
+      <p class="muted">الأصناف المتوفّرة بس، بأسعارها.</p>
+      <textarea class="out-box" id="km-out" rows="8"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="km-out">نسخ المنيو</button>
+        <a class="btn btn-wa" data-wa-from="km-out" href="#" target="_blank" rel="noopener">افتح بواتساب</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ المطبخ: الكلفة والربح (الشيف) ============ -->
+  <section class="desk-panel" id="desk-kcost" hidden>
+    <div class="card">
+      <h1>🧮 الكلفة والربح</h1>
+      <p class="muted">اكتب شو بيكلّفك الصنف، وبيطلعلك قديش بتربح بكل واحد.</p>
+      <label class="f" for="kc-item">الصنف</label>
+      <select class="office-select" id="kc-item"></select>
+      <label class="f" for="kc-rate">سعر الدولار <span class="opt">(إذا في أغراض بالدولار)</span></label>
+      <input type="text" class="office-input" id="kc-rate" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="89500">
+      <h2>المكوّنات</h2>
+      <div id="kc-rows"></div>
+      <button type="button" class="btn btn-outline" id="kc-add">+ مكوّن</button>
+      <label class="f" for="kc-yield">الطبخة بتطلع قديش؟ <span class="opt">(عدد الصحون أو الكيلوات)</span></label>
+      <input type="text" class="office-input" id="kc-yield" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 10">
+      <div class="k-result" id="kc-result" aria-live="polite"></div>
+      <p class="err" id="kc-err" hidden></p>
+      <button type="button" class="btn btn-primary" id="kc-save">احفظ الكلفة</button>
+    </div>
+  </section>
+
+  <!-- ============ المطبخ: الطلبيات ============ -->
+  <section class="desk-panel" id="desk-korders" hidden>
+    <div class="card">
+      <h1>🧾 طلبيات المطبخ</h1>
+      <p class="muted">مين طلب شو، ولإيمتى، وجاهزة ولا لأ، ودفع ولا لأ.</p>
+      <div class="log-stats" id="ko-stats"></div>
+      <button type="button" class="btn btn-primary" id="ko-new">+ طلبية جديدة</button>
+    </div>
+    <form class="card" id="ko-form" novalidate hidden>
+      <h2>طلبية جديدة</h2>
+      <label class="f" for="ko-name">اسم الزبون</label>
+      <input type="text" class="office-input" id="ko-name" maxlength="60" autocomplete="off" placeholder="مثلاً: أم محمد">
+      <label class="f" for="ko-phone">الرقم <span class="opt">(اختياري، للواتساب)</span></label>
+      <input type="tel" class="office-input" id="ko-phone" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="03123456" dir="ltr">
+      <label class="f" for="ko-date">لإيمتى؟</label>
+      <input type="date" class="office-input" id="ko-date" dir="ltr">
+      <h2>شو طالب؟</h2>
+      <div id="ko-rows"></div>
+      <button type="button" class="btn btn-outline" id="ko-add">+ صنف</button>
+      <label class="f" for="ko-note">ملاحظة <span class="opt">(اختياري)</span></label>
+      <input type="text" class="office-input" id="ko-note" maxlength="140" autocomplete="off" placeholder="مثلاً: بلا بصل، توصيل الساعة 1">
+      <div class="k-result" id="ko-total"></div>
+      <p class="err" id="ko-err" hidden></p>
+      <div class="stack">
+        <button type="submit" class="btn btn-primary">احفظ الطلبية</button>
+        <button type="button" class="btn btn-outline" id="ko-cancel">إلغاء</button>
+      </div>
+    </form>
+    <div class="card">
+      <div class="chips-row" role="group" aria-label="فرز الطلبيات">
+        <button type="button" class="chip-btn" data-kofilter="open" aria-pressed="true">لسا</button>
+        <button type="button" class="chip-btn" data-kofilter="today" aria-pressed="false">اليوم</button>
+        <button type="button" class="chip-btn" data-kofilter="unpaid" aria-pressed="false">ما دفعوا</button>
+        <button type="button" class="chip-btn" data-kofilter="all" aria-pressed="false">الكل</button>
+      </div>
+      <ul class="k-list" id="ko-list"></ul>
+      <p class="muted center" id="ko-empty"></p>
+    </div>
+  </section>
+
+  <!-- ============ المطبخ: صنف اليوم ============ -->
+  <section class="desk-panel" id="desk-kspecial" hidden>
+    <div class="card">
+      <h1>⭐ صنف اليوم</h1>
+      <p class="muted">صورة وكابشن لصنف اليوم، جاهزين للستوري والواتساب والفيسبوك.</p>
+      <label class="f" for="ks-item">الصنف</label>
+      <select class="office-select" id="ks-item"></select>
+      <label class="f" for="ks-photo">صورة الصنف <span class="opt">(اختياري، من تلفونك)</span></label>
+      <input type="file" class="office-input" id="ks-photo" accept="image/*">
+      <div class="canvas-wrap"><canvas id="ks-canvas" width="1080" height="1080" aria-label="معاينة صورة صنف اليوم"></canvas></div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="ks-download">نزّل الصورة</button>
+        <button type="button" class="btn btn-outline" id="ks-share" hidden>شارك الصورة</button>
+      </div>
+      <label class="f" for="ks-caption">الكابشن</label>
+      <textarea class="out-box" id="ks-caption" rows="6"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="ks-caption">نسخ الكابشن</button>
+        <a class="btn btn-wa" data-wa-from="ks-caption" href="#" target="_blank" rel="noopener">افتح بواتساب</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ قفل المكتب ============ -->
   <details class="card settings" id="pin-settings">
     <summary>⚙️ قفل المكتب برمز</summary>
@@ -645,17 +779,18 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=11"></script>
-<script src="assets/js/appdata.js?v=11"></script>
-<script src="assets/js/admin.js?v=11"></script>
-<script src="assets/js/office.js?v=11"></script>
-<script src="assets/js/scene.js?v=11"></script>
-<script src="assets/js/customers.js?v=11"></script>
-<script src="assets/js/social.js?v=11"></script>
-<script src="assets/js/mp4mux.js?v=11"></script>
-<script src="assets/js/mp4fix.js?v=11"></script>
-<script src="assets/js/video.js?v=11"></script>
-<script src="assets/js/lock.js?v=11"></script>
-<script type="module" src="assets/js/manager.js?v=11"></script>
+<script src="assets/js/common.js?v=12"></script>
+<script src="assets/js/appdata.js?v=12"></script>
+<script src="assets/js/admin.js?v=12"></script>
+<script src="assets/js/office.js?v=12"></script>
+<script src="assets/js/scene.js?v=12"></script>
+<script src="assets/js/customers.js?v=12"></script>
+<script src="assets/js/kitchen.js?v=12"></script>
+<script src="assets/js/social.js?v=12"></script>
+<script src="assets/js/mp4mux.js?v=12"></script>
+<script src="assets/js/mp4fix.js?v=12"></script>
+<script src="assets/js/video.js?v=12"></script>
+<script src="assets/js/lock.js?v=12"></script>
+<script type="module" src="assets/js/manager.js?v=12"></script>
 </body>
 </html>

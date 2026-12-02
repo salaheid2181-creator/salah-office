@@ -10,7 +10,7 @@
   var FLOORS = [
     { key: "admin",   n: 5, icon: "👔", name: "الإدارة",  color: "#c9a15a" },
     { key: "phones",  n: 4, icon: "📱", name: "التلفونات", color: "#8a1030" },
-    { key: "kitchen", n: 3, icon: "🍽️", name: "المطبخ",   color: "#e07a1f", soon: true },
+    { key: "kitchen", n: 3, icon: "🍽️", name: "المطبخ",   color: "#e07a1f" },
     { key: "dev",     n: 2, icon: "💻", name: "البرمجة",  color: "#2f5fb0", soon: true },
     { key: "media",   n: 1, icon: "🎬", name: "المونتاج", color: "#1f7a5a", soon: true }
   ];
@@ -146,6 +146,7 @@
     if (s.beard) o += '<path d="M-10 -60 q1 11 10 11.5 q9-.5 10-11.5 q-3 5-6 5 q-2-1.5-4-1.5 q-2 0-4 1.5 q-3 0-6-5z" fill="' + s.hair + '"/><ellipse class="mouth" cx="0" cy="-55" rx="2.6" ry="1.2" fill="#7a2a22"/>';
     else o += '<path d="M-3.4 -55.5 q3.4 2.4 6.8 0" stroke="#8a3b2e" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
     if (s.extra === "glasses") o += '<g fill="none" stroke="#222" stroke-width="1.3"><rect x="-9" y="-66" width="7.2" height="5.6" rx="1.8"/><rect x="1.8" y="-66" width="7.2" height="5.6" rx="1.8"/><path d="M-1.8 -63.5 h3.6"/></g>';
+    if (s.extra === "chefhat") o += '<g fill="#fff" stroke="#ddd" stroke-width="1"><rect x="-11" y="-80" width="22" height="9" rx="2"/><circle cx="-7" cy="-86" r="7"/><circle cx="7" cy="-86" r="7"/><circle cx="0" cy="-90" r="8"/></g>';
     if (s.extra === "headset") o += '<path d="M-12.5 -62 q0-19 12.5-19 q12.5 0 12.5 19" stroke="#222" stroke-width="2.6" fill="none"/><rect x="-15.5" y="-66" width="5.5" height="9" rx="2" fill="#222"/><rect x="10" y="-66" width="5.5" height="9" rx="2" fill="#222"/><path d="M-12.5 -58 q2 6 9 4.5" stroke="#222" stroke-width="1.5" fill="none"/>';
     return o;
   }
@@ -160,8 +161,8 @@
     return '<g class="' + cls + '"><path d="M' + (22 * side) + " -36 q" + (4 * side) + " 14 " + (-7 * side) + ' 18" stroke="' + s.shirt + '" stroke-width="9" stroke-linecap="round" fill="none"/><ellipse cx="' + (13 * side) + '" cy="-18" rx="4.5" ry="3.4" fill="' + s.skin + '"/></g>';
   }
   // شخص قاعد: front=true منشوف وجّو
-  function person(x, y, s, front, key, cls) {
-    var p = P(x, y, 1.7), o = '<g class="fig fig-' + key + (cls ? " " + cls : "") + '" transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ") scale(" + K + ')"><g class="person">';
+  function person(x, y, s, front, key, cls, z) {
+    var p = P(x, y, z || 1.7), o = '<g class="fig fig-' + key + (cls ? " " + cls : "") + '" transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ") scale(" + K + ')"><g class="person">';
     if (front) {
       o += hairBack(s) + torso(s) + face(s);
       if (s.point) o += '<g class="boss-arm"><path d="M-22 -38 q-14 -4 -18 -30" stroke="' + s.shirt + '" stroke-width="10" stroke-linecap="round" fill="none"/><ellipse cx="-40" cy="-72" rx="5.5" ry="6" fill="' + s.skin + '"/><rect x="-42.2" y="-88" width="4.4" height="13" rx="2.2" fill="' + s.skin + '"/></g>';
@@ -219,6 +220,8 @@
     marketing: { skin: "#f3cfa7", hair: "#8a4b1f", style: "bun",   shirt: "#d63384" },
     accounts:  { skin: "#f1c27d", hair: "#3a2a1a", style: "short", shirt: "#2f6fb0", extra: "glasses" },
     office:    { skin: "#ffdbac", hair: "#6b4a8a", style: "hijab", shirt: "#7a4fb0" },
+    chef:      { skin: "#e8b27d", hair: "#3a2416", style: "short", shirt: "#f7f7f7", extra: "chefhat", beard: true },
+    clerk:     { skin: "#f3cfa7", hair: "#5a3a1a", style: "bun", shirt: "#e07a1f" },
     boss:      { skin: "#e0ac69", hair: "#2b1d14", style: "short", shirt: "url(#g-suit)", suit: true, beard: true, point: true }
   };
 
@@ -281,12 +284,16 @@
       // براد كبير ومجلى
       s += cube(0, 1.5, 0, 1.5, 1.7, 4.4, STEEL) + cube(0, 3.2, 0, 1.5, 1.7, 4.4, STEEL);
       s += cube(0, 7, 0, 1.4, 5, 2.3, STEEL) + quadFloor(.3, 8.5, 1.1, 10, 2.31, "#8a939e");
+      // الشيف واقف ورا طاولة التحضير
+      s += person(7.3, 5.6, STAFF.chef, true, "chef", null, 1.95);
       // طاولة التحضير بالنص
       s += cube(4.8, 6.4, 0, 5, 2.4, 2.3, STEEL) + cube(5.4, 6.9, 2.3, 1.4, .9, .1, ["#d9a066", "#a86f3c", "#c0844a"]);
       s += disc(8.4, 7.5, 2.3, .45, "#fff") + disc(8.4, 7.5, 2.42, .3, "#e07a1f");
       s += quadL(6, 10.4, 2.8, 4.4, "#e07a1f") + wallTextL(8.2, 3.4, "Salah Group · مطبخ", 12, "#fff");
-      s += plant(12.9, 12.9);
-      return { svg: s, spots: {} };
+      // مسؤول الطلبيات عطاولتو
+      var o = station({ x: 2.4, y: 10.4, front: true, staff: STAFF.clerk, key: "orders", prop: function (x, y) { return papers(x, y) + mug(x + 2.5, y + .3, "#e07a1f"); } });
+      s += o.svg + plant(12.9, 12.9);
+      return { svg: s, spots: { chef: P(7.3, 5.6, 4.5), orders: o.head } };
     },
     dev: function () {
       var s = room({ floor: "#5d636e", lines: "#4a4f58", wallL: "#e6e9ef", wallR: "#eef1f6", base: "#2f5fb0" });
@@ -386,7 +393,8 @@
     b.className = "bfloor";
     b.innerHTML = "<b></b><span></span>";
     b.querySelector("b").textContent = f.n + " · " + f.icon + " " + f.name;
-    b.querySelector("span").textContent = f.soon ? "قيد التجهيز" : (f.key === "admin" ? "المدير" : "4 موظفين");
+    var staffN = desks.filter(function (d) { return d.getAttribute("data-floor") === f.key; }).length;
+    b.querySelector("span").textContent = f.soon ? "قيد التجهيز" : (f.key === "admin" ? "المدير" : staffN + " موظفين");
     b.style.left = (BLD.x / VW * 100) + "%";
     b.style.width = (BLD.w / VW * 100) + "%";
     b.style.top = ((BLD.top + i * BLD.fh) / VH * 100) + "%";
@@ -485,7 +493,9 @@
     ready_reply: ["replies", "جيبلي الرد الجاهز"],
     marketing_post: ["marketing", "جهّزي البوست"],
     make_image: ["social", "اعمليلي صورة"],
-    app_issues: ["check", "شو الغلطات بالتطبيق؟"]
+    app_issues: ["check", "شو الغلطات بالتطبيق؟"],
+    kitchen_menu: ["kmenu", "يا شيف، شو عنا بالمنيو؟"],
+    kitchen_orders: ["korders", "سجّلي الطلبية"]
   };
   var sayTimer = null;
   function bossSays(text, ms) {

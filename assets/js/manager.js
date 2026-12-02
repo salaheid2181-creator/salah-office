@@ -63,7 +63,8 @@ function waHref(phone, text) {
 }
 const DESKS = {
   ushare: "📶 اليوشير", customers: "📒 الزبائن والديون", tasks: "📋 المهام", replies: "💬 ردود جاهزة",
-  marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل"
+  marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل",
+  kmenu: "🍽️ منيو المطبخ", kcost: "🧮 كلفة المطبخ", korders: "🧾 طلبيات المطبخ", kspecial: "⭐ صنف اليوم"
 };
 function openDeskButton(name, label) {
   addAction(label || ("افتح " + DESKS[name]), null, () => { SGOffice.showDesk(name); $("desk-" + name).scrollIntoView({ behavior: "smooth" }); });
@@ -99,7 +100,11 @@ const TOOLS = [
           today: todayAct.length, today_gb: todayAct.reduce((s, x) => s + (Number(x.gb) || 0), 0),
           month: monthAct.length, month_gb: monthAct.reduce((s, x) => s + (Number(x.gb) || 0), 0)
         },
-        app_issues: issues.length
+        app_issues: issues.length,
+        kitchen: window.SGKitchen ? (function () {
+          const K = window.SGKitchen, os = K.orders();
+          return { orders_today: os.filter(o => o.date === today).length, orders_open: os.filter(o => o.status !== "done").map(o => o.customer + " (" + o.date + ")").slice(0, 10), unpaid: K.totalText(K.totalOf([].concat(...os.filter(o => !o.paid).map(o => o.items)))) };
+        })() : null
       };
     }
   },
@@ -371,6 +376,77 @@ const TOOLS = [
     }
   },
   {
+    name: "kitchen_menu",
+    description: "منيو قسم المطبخ (Salah Group مطبخ): action=list بيرجّع الأصناف وأسعارها وإذا متوفّرة والربح إذا محسوب. action=add بيزيد صنف (name, price, currency LBP أو USD, unit متل صحن/كيلو/حبة). action=available أو unavailable بيعلّم صنف (name) متوفّر أو خلص. ما تزيد صنف إلا إذا طلب صاحب المحل.",
+    input_schema: { type: "object", properties: { action: { type: "string", enum: ["list", "add", "available", "unavailable"] }, name: { type: "string" }, price: { type: "number" }, currency: { type: "string", enum: ["LBP", "USD"] }, unit: { type: "string" } }, required: ["action"], additionalProperties: false },
+    run(i) {
+      const K = window.SGKitchen;
+      if (!K) return { error: "المطبخ مش جاهز" };
+      const list = K.menu();
+      if (i.action === "list") return list.map(m => ({ name: m.name, price: K.money(m.price, m.currency), unit: m.unit, available: !!m.available, profit_per_unit: m.cost && m.cost.perUnit ? K.money(K.toLBP(m.price, m.currency) - m.cost.perUnit, "LBP") : null }));
+      const name = String(i.name || "").trim();
+      if (!name) return { error: "شو اسم الصنف؟" };
+      if (i.action === "add") {
+        const price = Number(i.price), cur = i.currency === "USD" ? "USD" : "LBP";
+        if (!(price > 0)) return { error: "شو السعر؟" };
+        if (cur === "LBP" && price < 1000) return { error: "السعر صغير كتير بالليرة، يمكن قصدو دولار؟ اسأل." };
+        if (list.some(m => norm(m.name) === norm(name))) return { error: "في صنف بنفس الاسم" };
+        K.addItem({ name, price, currency: cur, unit: i.unit || "صحن" });
+        return { ok: true, added: name };
+      }
+      const hit = list.filter(m => norm(m.name).indexOf(norm(name)) >= 0);
+      if (!hit.length) return { error: "ما لقيت هالصنف بالمنيو", menu: list.map(m => m.name) };
+      if (hit.length > 1) return { error: "في أكتر من صنف، حدّد", matches: hit.map(m => m.name) };
+      K.setItem(hit[0].id, m => { m.available = i.action === "available"; });
+      return { ok: true, item: hit[0].name, available: i.action === "available" };
+    }
+  },
+  {
+    name: "kitchen_orders",
+    description: "طلبيات المطبخ: action=list بيرجّع الطلبيات يلي لسا ما تسلّمت (أو كلها مع all=true). action=add بيسجّل طلبية (customer، phone اختياري، date بصيغة YYYY-MM-DD، items: [{name, qty}] من المنيو، note). action=ready أو done أو paid بيغيّر حالة طلبية (customer). سجّل بس إذا طلب صاحب المحل بوضوح.",
+    input_schema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "add", "ready", "done", "paid"] },
+        all: { type: "boolean" },
+        customer: { type: "string" }, phone: { type: "string" }, date: { type: "string" }, note: { type: "string" },
+        items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, qty: { type: "number" } }, required: ["name", "qty"], additionalProperties: false } }
+      },
+      required: ["action"],
+      additionalProperties: false
+    },
+    run(i) {
+      const K = window.SGKitchen;
+      if (!K) return { error: "المطبخ مش جاهز" };
+      const all = K.orders();
+      const show = o => ({ customer: o.customer, date: o.date, items: o.items.map(x => x.qty + " " + x.name).join("، "), total: K.totalText(K.totalOf(o.items)), status: o.status, paid: o.paid });
+      if (i.action === "list") return all.filter(o => i.all || o.status !== "done").map(show);
+      const customer = String(i.customer || "").trim();
+      if (!customer) return { error: "لمين الطلبية؟" };
+      if (i.action === "add") {
+        const menu = K.menu();
+        if (!i.items || !i.items.length) return { error: "شو طالب؟" };
+        const items = [];
+        for (const it of i.items) {
+          const hit = menu.filter(m => norm(m.name).indexOf(norm(it.name)) >= 0 || norm(it.name).indexOf(norm(m.name)) >= 0);
+          if (hit.length !== 1) return { error: "ما عرفت الصنف: " + it.name, menu: menu.map(m => m.name) };
+          if (!(Number(it.qty) > 0)) return { error: "الكمية مش صحيحة" };
+          items.push({ id: hit[0].id, name: hit[0].name, qty: Number(it.qty), price: hit[0].price, currency: hit[0].currency, unit: hit[0].unit });
+        }
+        let phone = "";
+        if (i.phone) { phone = SG.normalizeNumber(i.phone); if (!phone) return { error: "الرقم مش صحيح" }; }
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(i.date || "") ? i.date : K.iso();
+        const o = K.addOrder({ customer, phone, date, items, note: String(i.note || "") });
+        return { ok: true, order: show(o) };
+      }
+      const hit = all.filter(o => o.status !== "done" || i.action === "paid").filter(o => norm(o.customer).indexOf(norm(customer)) >= 0);
+      if (!hit.length) return { error: "ما لقيت طلبية لهالزبون" };
+      if (hit.length > 1) return { error: "في أكتر من طلبية، حدّد", matches: hit.map(show) };
+      K.setOrder(hit[0].id, o => { if (i.action === "paid") o.paid = true; else o.status = i.action; });
+      return { ok: true, customer: hit[0].customer, now: i.action };
+    }
+  },
+  {
     name: "open_desk",
     description: "بيطلّع زر بيفتح مكتب معيّن، إذا صاحب المحل بدو يشتغل فيه بإيدو أو إذا الشغلة ما إلها أداة. desk: ushare, customers, tasks, replies, marketing, social, video, check, report.",
     input_schema: { type: "object", properties: { desk: { type: "string", enum: Object.keys(DESKS) } }, required: ["desk"], additionalProperties: false },
@@ -394,7 +470,8 @@ const TOOLS = [
 ];
 
 // ================= التعليمات =================
-const SYSTEM = `إنت "المدير" بمكتب Salah Group، محل موبايلات بلبنان: كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات. صاحب المحل بيحكي معك من تلفونو.
+const SYSTEM = `إنت "المدير" تبع Salah Group بلبنان. Salah Group إلها أقسام: التلفونات (كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات)، والمطبخ (أصناف أكل وطلبيات)، والبرمجة (تطبيقات ومواقع)، والمونتاج الديني (فيديوهات للجامع). قسم البرمجة والمونتاج لسا قيد التجهيز وما إلهن أدوات. صاحب الشغل بيحكي معك من تلفونو.
+- للمطبخ: kitchen_menu للأصناف، kitchen_orders للطلبيات. ما تخلط أسعار المطبخ بأسعار التلفونات.
 
 شغلك:
 - تفهم شو بدو صاحب المحل وتشغّل المكاتب كلها بالأدوات: الزبائن والديون، المهام، روابط اليوشير، الأسعار من التطبيق، الردود الجاهزة، بوستات التسويق، صور النشر، جدول النشر، استوديو الفيديو، وغلطات التطبيق.

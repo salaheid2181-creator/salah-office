@@ -1399,3 +1399,28 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .office-scene .desk { justify-content: flex-start; padding: 0; }
 .office-scene .desk .desk-count, .office-scene .boss-away { position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); }
 .office-scene .desk-boss .desk-count, .office-scene .boss-away { bottom: 2%; }
+
+/* ================= المطبخ ================= */
+.k-list { list-style: none; margin: 0; padding: 0; }
+.k-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.k-item.off .k-info b { color: var(--muted); text-decoration: line-through; }
+.k-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.k-info b { font-size: 17px; }
+.k-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 55%; }
+.k-acts .chip-btn { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+.k-acts .k-wa { background: var(--wa); border-color: var(--wa); color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
+.k-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.k-row .office-input, .k-row .office-select { margin: 0; min-width: 0; }
+.k-row .office-input:first-child, .k-row .office-select:first-child { flex: 2; }
+.k-row .office-input:nth-child(2) { flex: 1; text-align: center; }
+.k-row .office-select:nth-child(3) { flex: 0 0 76px; }
+.k-result { margin: 12px 0; padding: 10px 14px; border-radius: 14px; background: var(--bg); }
+.k-result:empty { display: none; }
+.k-result p { margin: 4px 0; }
+.k-profit b { color: var(--ok); font-size: 18px; }
+.k-loss, .k-loss b { color: var(--red); font-weight: 800; }
+.k-pills { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.k-pill { font-size: 12.5px; font-weight: 800; padding: 1px 8px; border-radius: 8px; background: var(--bg); }
+.k-pill.paid { background: #e3f6ea; color: var(--ok); }
+.k-pill.unpaid { background: var(--red-soft); color: var(--red); }
+.k-order.st-done { opacity: .65; }

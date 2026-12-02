@@ -41,6 +41,8 @@ assets/js/scene.js    مشهد المكتب: موظفين ومدير مرسوم�
 assets/js/kitchen.js  طابق المطبخ: المنيو، الكلفة والربح، الطلبيات، صنف اليوم (sg_k_menu, sg_k_orders, sg_usd_rate)
 assets/js/dev.js      طابق البرمجة: المشاريع، عرض سعر، أعمالنا، إعلان (sg_d_projects, sg_d_portfolio)
 assets/js/media.js    طابق المونتاج الديني: الطلبات، المناسبات (تقويم أم القرى)، بطاقات وتهاني، إعلان درس (sg_m_requests)
+assets/js/cloud.js    السحابة: تسجيل دخول Firebase (مشروع salah-group-office) ومزامنة كل مفاتيح sg_ مع users/{uid}/kv، ونسخة احتياطية
+firebase/            قواعد الأمان (كل حساب بيشوف بياناتو بس). للرفع: cd firebase && firebase deploy --only firestore:rules,auth
 manifest.webmanifest  بيخلّي المكتب يتحفظ عالشاشة الرئيسية متل تطبيق
 sw.js                 بيخلّي المكتب يفتح حتى لو النت ضعيف
 ```

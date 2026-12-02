@@ -1424,3 +1424,27 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .k-pill.paid { background: #e3f6ea; color: var(--ok); }
 .k-pill.unpaid { background: var(--red-soft); color: var(--red); }
 .k-order.st-done { opacity: .65; }
+
+/* ================= السحابة ================= */
+.cloud-btn {
+  margin-inline-start: auto; flex-shrink: 0; max-width: 46%;
+  background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px; padding: 6px 12px; font: 700 13px Cairo, sans-serif; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 36px;
+}
+.cloud-btn[data-state="ok"] { background: rgba(74,222,128,.2); border-color: #4ade80; }
+.cloud-btn[data-state="error"] { background: rgba(255,200,80,.22); border-color: #e6c587; }
+.cloud-btn:focus-visible { outline: 3px solid #e6c587; outline-offset: 2px; }
+.cloud-box { z-index: 60; background: rgba(0,0,0,.55); overflow-y: auto; align-items: flex-start; }
+.cloud-box .lock-card { position: relative; text-align: start; margin: auto 0; }
+.cloud-box .lock-card h1 { text-align: center; }
+.cloud-box .btn { width: 100%; margin-top: 8px; }
+.cloud-box .text-link { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--red); font: 700 14px Cairo, sans-serif; cursor: pointer; text-decoration: underline; }
+.cloud-x { position: absolute; top: 8px; inset-inline-end: 10px; background: none; border: 0; font-size: 28px; line-height: 1; color: var(--muted, #888); cursor: pointer; padding: 4px 8px; }
+.cloud-mail { font-weight: 800; direction: ltr; text-align: center; word-break: break-all; }
+.cloud-st { text-align: center; font-weight: 700; }
+.cloud-new {
+  position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); inset-inline: 16px; z-index: 50;
+  background: #127a3a; color: #fff; border: 0; border-radius: 14px; padding: 14px; font: 800 15px Cairo, sans-serif;
+  box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer;
+}

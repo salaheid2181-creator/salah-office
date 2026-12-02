@@ -37,6 +37,7 @@ assets/js/mp4mux.js   بيكتب MP4 من VideoEncoder
 assets/js/mp4fix.js   بيصلّح مدة MP4 إذا انسجّل بالطريقة الاحتياطية (MediaRecorder)
 assets/js/lock.js     قفل المكتب برمز
 assets/js/manager.js  المدير (Anthropic SDK من esm.sh، أدوات بتشتغل عالتلفون)
+assets/js/scene.js    مشهد المكتب: موظفين ومدير مرسومين (SVG)، والمدير بيعطي أوامر والموظف بيردّ
 manifest.webmanifest  بيخلّي المكتب يتحفظ عالشاشة الرئيسية متل تطبيق
 sw.js                 بيخلّي المكتب يفتح حتى لو النت ضعيف
 ```

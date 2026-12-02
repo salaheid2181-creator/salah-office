@@ -1285,3 +1285,136 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .mode-me .desk-boss { filter: grayscale(.85); opacity: .8; }
 .mode-me .desk-boss .desk-count { display: none; }
 .mode-me .boss-away { display: block; }
+
+/* ================= مشهد المكتب (scene.js) ================= */
+.desk-grid.scene {
+  position: relative;
+  padding-top: 72px;
+  row-gap: 10px;
+  overflow: hidden;
+}
+.room-wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  pointer-events: none;
+}
+.room-wall svg { display: block; width: 100%; height: 100%; }
+.scene .desk, .scene .door {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 2px 2px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+.scene .desk::after, .scene .door::before, .scene .desk-icon { display: none; }
+.art-wrap { display: block; width: 100%; }
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+.scene .desk[aria-selected="true"] { background: rgba(201, 161, 90, .3); box-shadow: 0 0 0 2px #c9a15a; }
+.scene .desk-boss, .scene .desk-boss[aria-selected="true"] { box-shadow: none; }
+.scene .desk-boss[aria-selected="true"] { background: rgba(201, 161, 90, .22); box-shadow: 0 0 0 2px #c9a15a; }
+.scene .desk-count, .scene .desk-boss .desk-count {
+  color: #7a0c28;
+  background: #fff8ec;
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.scene .door b { background: #fff8ec; color: #3a1f0b; border-radius: 6px; padding: 1px 6px; font-size: 12px; }
+.scene .boss-away { color: #5a3a20; background: #fff8ec; border-radius: 8px; margin-top: 2px; }
+
+/* فقاعة حكي المدير */
+.boss-say {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: 116%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: #fff;
+  color: #2b0010;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+.boss-say::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+}
+.boss-say.talking { animation: say-pop .3s ease-out; background: #fff4d6; }
+.boss-say.talking::after { border-top-color: #fff4d6; }
+
+/* الموظف بيردّ "تمام" */
+.desk-say {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #1f9d55;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.scene .desk.working { background: rgba(31, 157, 85, .18); box-shadow: 0 0 0 2px #1f9d55; }
+.desk.working .desk-say { animation: say-up 2.6s ease-out forwards; }
+.desk.working .arm-l, .desk.working .arm-r { animation-duration: .2s; }
+
+/* وضع "شغلي أنا": كرسي المدير فاضي */
+.mode-me .scene .desk-boss { filter: none; opacity: 1; }
+.mode-me .boss-person, .mode-me .boss-say { display: none; }
+
+/* الحركة */
+.scene .arm-l { animation: typing .45s ease-in-out infinite; }
+.scene .arm-r { animation: typing .45s ease-in-out infinite .22s; }
+.scene .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.scene .desk:nth-child(2n) .eyes { animation-delay: 1.4s; }
+.scene .desk:nth-child(3n) .eyes { animation-delay: 2.7s; }
+.scene .desk:nth-child(2n) .arm-l { animation-delay: .1s; }
+.scene .waves { animation: waves 1.6s ease-in-out infinite; }
+.scene .float { animation: floaty 2.4s ease-in-out infinite; }
+.scene .ping, .scene .rec { animation: dot 1.2s steps(2, jump-none) infinite; }
+.scene .steam { animation: steam 2.6s ease-in-out infinite; }
+.scene .clock-hand { transform-origin: 262px 25px; animation: spin 60s linear infinite; }
+.scene .boss-arm { transform-origin: 40px 110px; animation: point 2.4s ease-in-out infinite; }
+.scene .ordering .boss-arm { animation-duration: .7s; }
+.scene .mouth { transform-box: fill-box; transform-origin: center; }
+.scene .ordering .mouth { animation: talk .22s ease-in-out infinite alternate; }
+
+@keyframes typing { 50% { transform: translateY(-1.6px); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes waves { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes floaty { 50% { transform: translateY(-2.5px); } }
+@keyframes dot { 50% { opacity: .2; } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(2px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes point { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(16deg); } }
+@keyframes talk { to { transform: scaleY(2.2); } }
+@keyframes say-pop { 0% { transform: translateX(-50%) scale(.7); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes say-up {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  15%, 75% { opacity: 1; transform: translate(-50%, -4px); }
+  100% { opacity: 0; transform: translate(-50%, -8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene *, .scene *::after { animation: none !important; }
+  .desk.working .desk-say { opacity: 1; }
+}

@@ -479,6 +479,10 @@ async function ask(text) {
   history.push({ role: "user", content: "[اليوم " + isoToday() + "]\n" + text });
   const thinking = bubble("wait", "المدير عم يفكّر...");
   const model = getModel();
+  // مشهد المكتب: المدير بيحكي والموظفين بيردّوا (scene.js)
+  const order = d => window.dispatchEvent(new CustomEvent("sg:order", { detail: d }));
+  let usedTools = false;
+  order({ thinking: true });
   try {
     for (let step = 0; step < 8; step++) {
       const params = {
@@ -518,6 +522,8 @@ async function ask(text) {
       for (const call of calls) {
         const tool = TOOLS.find(t => t.name === call.name);
         thinking.textContent = "المدير عم يشتغل...";
+        usedTools = true;
+        order({ tool: call.name, desk: call.input && call.input.desk });
         let out;
         try { out = tool ? await tool.run(call.input || {}) : { error: "أداة مش معروفة" }; }
         catch (e) { out = { error: String((e && e.message) || e) }; }
@@ -531,7 +537,9 @@ async function ask(text) {
     bubble("bot error", errorText(e));
     // منرجّع المحادثة لقبل هالسؤال حتى ما تخرب
     history.length = startLen;
+    order({ done: true, text: "في مشكلة 😕" });
   } finally {
+    if (logEl.lastElementChild && !logEl.lastElementChild.classList.contains("error")) order({ done: true, text: usedTools ? "خلصنا ✓" : "تفضّل 🙂" });
     busy = false;
     $("mgr-send").disabled = false;
     saveChat();

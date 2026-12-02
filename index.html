@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=9">
+<link rel="stylesheet" href="assets/css/style.css?v=10">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -43,42 +43,33 @@
 <main>
 
 
-  <!-- المكاتب -->
-  <div class="desk-grid" role="tablist" aria-label="المكاتب">
-    <button type="button" class="desk desk-boss" role="tab" data-desk="manager" aria-selected="true">
-      <span class="desk-icon" aria-hidden="true">👔</span><b>المدير</b><span class="desk-count" id="count-manager"></span><span class="boss-away">💤 برا، اكبس لتناديه</span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="ushare" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📶</span><b>اليوشير</b><span class="desk-count" id="count-ushare"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="customers" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📒</span><b>الزبائن والديون</b><span class="desk-count" id="count-customers"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="tasks" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📋</span><b>المهام</b><span class="desk-count" id="count-tasks"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="replies" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">💬</span><b>ردود جاهزة</b><span class="desk-count"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="marketing" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📣</span><b>التسويق</b><span class="desk-count"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="social" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📱</span><b>السوشيال</b><span class="desk-count" id="count-social"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="video" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">🎬</span><b>استوديو الفيديو</b><span class="desk-count"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="check" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">🔍</span><b>فحص المتجر</b><span class="desk-count" id="count-check"></span>
-    </button>
-    <button type="button" class="desk" role="tab" data-desk="report" aria-selected="false">
-      <span class="desk-icon" aria-hidden="true">📊</span><b>التقرير والسجل</b><span class="desk-count" id="count-report"></span>
-    </button>
-    <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener">
-      <span class="desk-icon" aria-hidden="true">🚪</span><b>صفحة الزبائن ↗</b>
-    </a>
+  <!-- المكتب: المدير بالنص و4 موظفين، كل واحد عندو كذا شغلة (data-jobs) -->
+  <div class="office-scene" id="office-scene">
+    <div class="scene-art" id="scene-art" aria-hidden="true"></div>
+    <div class="desk-grid" role="tablist" aria-label="الموظفين">
+      <button type="button" class="desk desk-boss" role="tab" data-desk="manager" data-jobs="manager" aria-selected="true">
+        <b>👔 المدير</b><span class="desk-count" id="count-manager"></span><span class="boss-away">💤 برا، اكبس لتناديه</span>
+      </button>
+      <button type="button" class="desk emp-service" role="tab" data-desk="ushare" data-jobs="ushare replies" aria-selected="false">
+        <b>🙋 خدمة الزبائن</b><span class="desk-count" id="count-ushare"></span>
+      </button>
+      <button type="button" class="desk emp-accounts" role="tab" data-desk="customers" data-jobs="customers report" aria-selected="false">
+        <b>📒 المحاسب</b><span class="desk-count" id="count-customers"></span><span class="desk-count" id="count-report" hidden></span>
+      </button>
+      <button type="button" class="desk emp-marketing" role="tab" data-desk="marketing" data-jobs="marketing social video" aria-selected="false">
+        <b>📣 التسويق</b><span class="desk-count" id="count-social"></span>
+      </button>
+      <button type="button" class="desk emp-office" role="tab" data-desk="tasks" data-jobs="tasks check" aria-selected="false">
+        <b>📋 السكرتيرة</b><span class="desk-count" id="count-tasks"></span><span class="desk-count" id="count-check"></span>
+      </button>
+      <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="صفحة الزبائن، بتفتح بصفحة جديدة">
+        <b>🚪 صفحة الزبائن</b>
+      </a>
+    </div>
   </div>
+
+  <!-- شغلات الموظف يلي فاتحو -->
+  <div class="job-tabs" id="job-tabs" role="group" aria-label="شغلات الموظف" hidden></div>
 
   <p class="product-status" id="app-status" role="status" hidden></p>
 
@@ -651,17 +642,17 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=9"></script>
-<script src="assets/js/appdata.js?v=9"></script>
-<script src="assets/js/admin.js?v=9"></script>
-<script src="assets/js/office.js?v=9"></script>
-<script src="assets/js/scene.js?v=9"></script>
-<script src="assets/js/customers.js?v=9"></script>
-<script src="assets/js/social.js?v=9"></script>
-<script src="assets/js/mp4mux.js?v=9"></script>
-<script src="assets/js/mp4fix.js?v=9"></script>
-<script src="assets/js/video.js?v=9"></script>
-<script src="assets/js/lock.js?v=9"></script>
-<script type="module" src="assets/js/manager.js?v=9"></script>
+<script src="assets/js/common.js?v=10"></script>
+<script src="assets/js/appdata.js?v=10"></script>
+<script src="assets/js/admin.js?v=10"></script>
+<script src="assets/js/office.js?v=10"></script>
+<script src="assets/js/scene.js?v=10"></script>
+<script src="assets/js/customers.js?v=10"></script>
+<script src="assets/js/social.js?v=10"></script>
+<script src="assets/js/mp4mux.js?v=10"></script>
+<script src="assets/js/mp4fix.js?v=10"></script>
+<script src="assets/js/video.js?v=10"></script>
+<script src="assets/js/lock.js?v=10"></script>
+<script type="module" src="assets/js/manager.js?v=10"></script>
 </body>
 </html>

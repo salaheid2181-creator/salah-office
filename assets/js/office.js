@@ -31,11 +31,40 @@
 
   // ================= المكاتب (تبويبات) =================
   var desks = document.querySelectorAll(".desk");
+  // كل موظف عندو كذا شغلة (data-jobs). الشغلة = مكتب (desk-xxx).
+  var JOB_NAMES = {
+    ushare: "📶 اليوشير", replies: "💬 ردود جاهزة",
+    customers: "📒 الزبائن والديون", report: "📊 التقرير والسجل",
+    marketing: "📣 بوستات", social: "📱 السوشيال", video: "🎬 الفيديو",
+    tasks: "📋 المهام", check: "🔍 فحص المتجر"
+  };
+  function jobsOf(d) { return (d.getAttribute("data-jobs") || d.getAttribute("data-desk")).split(" "); }
+  function renderJobTabs(owner, name) {
+    var bar = $("job-tabs");
+    if (!bar) return;
+    bar.textContent = "";
+    var jobs = owner ? jobsOf(owner) : [];
+    bar.hidden = jobs.length < 2;
+    if (bar.hidden) return;
+    var who = el("span", "job-who", owner.querySelector("b").textContent + ":");
+    bar.appendChild(who);
+    jobs.forEach(function (j) {
+      var b = el("button", "chip-btn", JOB_NAMES[j] || j);
+      b.type = "button";
+      b.setAttribute("aria-pressed", j === name ? "true" : "false");
+      b.addEventListener("click", function () { showDesk(j); });
+      bar.appendChild(b);
+    });
+  }
 
   function showDesk(name) {
+    var owner = null;
     desks.forEach(function (d) {
-      d.setAttribute("aria-selected", d.getAttribute("data-desk") === name ? "true" : "false");
+      var mine = jobsOf(d).indexOf(name) >= 0;
+      if (mine) owner = d;
+      d.setAttribute("aria-selected", mine ? "true" : "false");
     });
+    renderJobTabs(owner, name);
     document.querySelectorAll(".desk-panel").forEach(function (p) {
       p.hidden = p.id !== "desk-" + name;
     });
@@ -79,7 +108,7 @@
       var name = d.getAttribute("data-desk");
       if (name === "manager" && document.body.classList.contains("mode-me")) setMode("boss");
       else showDesk(name);
-      var panel = $("desk-" + name);
+      var tabs = $("job-tabs"), panel = tabs && !tabs.hidden ? tabs : $("desk-" + name);
       if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });

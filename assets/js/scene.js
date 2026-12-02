@@ -1,234 +1,284 @@
-// 🏢 مشهد المكتب: موظفين مرسومين قاعدين عطاولاتن، والمدير بالنص عم يعطي أوامر.
-// كل شي SVG مرسوم بالكود (بلا صور)، وبيتحط جوّا أزرار المكاتب نفسها، فالكبسات بتضل متل ما هي.
+// 🏢 مشهد المكتب: غرفة بالعمق، المدير بالنص لورا قدام الشباك، و4 موظفين (2 عكل جهة).
+// كل شي SVG مرسوم بالكود (بلا صور). الكبسات هي أزرار HTML فوق المشهد (index.html)، فالمكتب بيشتغل حتى لو ما انرسم.
 (function () {
-  var NS = "http://www.w3.org/2000/svg";
+  var host = document.getElementById("scene-art");
+  if (!host) return;
+
+  // ================= أدوات رسم صغيرة =================
+  function grad(id, x2, y2, stops) {
+    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' +
+      stops.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : "") + '/>'; }).join("") +
+      "</linearGradient>";
+  }
+
+  var DEFS = "<defs>" +
+    grad("g-wall", 0, 1, [[0, "#f3e9da"], [1, "#e6d6bf"]]) +
+    grad("g-wains", 0, 1, [[0, "#d8c3a3"], [1, "#c9b18c"]]) +
+    grad("g-floor", 0, 1, [[0, "#b98455"], [1, "#8f5c32"]]) +
+    grad("g-sky", 0, 1, [[0, "#8ccdf3"], [.7, "#d9f0ff"], [1, "#fff4dc"]]) +
+    grad("g-sea", 0, 1, [[0, "#3f8fc4"], [1, "#2a6f9e"]]) +
+    grad("g-desk-top", 0, 1, [[0, "#e2b07a"], [1, "#cf9a62"]]) +
+    grad("g-desk-front", 0, 1, [[0, "#a86f3c"], [1, "#7f4e26"]]) +
+    grad("g-boss-top", 0, 1, [[0, "#7a2236"], [1, "#5a1426"]]) +
+    grad("g-boss-front", 0, 1, [[0, "#4a0a1c"], [1, "#2e0410"]]) +
+    grad("g-chair", 0, 1, [[0, "#4a5060"], [1, "#272b34"]]) +
+    grad("g-leather", 0, 1, [[0, "#4a0d20"], [1, "#1e0510"]]) +
+    grad("g-suit", 1, 1, [[0, "#2a3858"], [1, "#151d33"]]) +
+    grad("g-shine", 1, 1, [[0, "#fff", .35], [.6, "#fff", 0]]) +
+    grad("g-lamp", 0, 1, [[0, "#ffe9a8", .55], [1, "#ffe9a8", 0]]) +
+    grad("g-door", 0, 1, [[0, "#7a4a28"], [1, "#5f381c"]]) +
+    '<radialGradient id="g-vignette" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>' +
+    '<radialGradient id="g-ring" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fffbe8" stop-opacity=".9"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>' +
+    '<filter id="f-soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '<clipPath id="c-window"><rect x="128" y="30" width="144" height="96" rx="2"/></clipPath>' +
+    "</defs>";
+
+  // ================= الغرفة =================
+  function room() {
+    var s = "";
+    // الحيط والسقف
+    s += '<rect width="400" height="182" fill="url(#g-wall)"/><rect width="400" height="10" fill="#d9c8ae"/>';
+    s += '<rect y="128" width="400" height="50" fill="url(#g-wains)"/><rect y="126" width="400" height="3" fill="#b89c74"/>';
+    for (var x = 20; x < 400; x += 46) s += '<rect x="' + x + '" y="136" width="34" height="34" rx="2" fill="none" stroke="#b89c74" stroke-width="1" opacity=".6"/>';
+    // الأرض باركيه بالعمق
+    s += '<rect y="178" width="400" height="262" fill="url(#g-floor)"/>';
+    var g = '<g stroke="#6e4422" stroke-width=".8" opacity=".45">';
+    for (var i = -8; i <= 16; i++) g += '<line x1="' + (200 + i * 14) + '" y1="178" x2="' + (200 + i * 62) + '" y2="440"/>';
+    [192, 208, 228, 252, 282, 318, 360, 410].forEach(function (y) { g += '<line x1="0" y1="' + y + '" x2="400" y2="' + y + '" stroke-dasharray="40 26"/>'; });
+    s += g + "</g>";
+    s += '<rect y="176" width="400" height="6" fill="#7a5230"/><rect y="176" width="400" height="1.5" fill="#a5774c"/>';
+
+    // الشباك: المدينة والبحر
+    s += '<rect x="122" y="24" width="156" height="108" rx="4" fill="#fff"/>';
+    s += '<g clip-path="url(#c-window)"><rect x="128" y="30" width="144" height="96" fill="url(#g-sky)"/>' +
+      '<circle class="sun" cx="246" cy="52" r="9" fill="#ffd34d"/><circle cx="246" cy="52" r="15" fill="#ffd34d" opacity=".25"/>' +
+      '<path d="M128 100 q20-16 40-6 q18-14 38-2 q22-12 40 0 q14-6 26 2 v32 h-144z" fill="#a9c8a0"/>' +
+      '<rect x="128" y="106" width="144" height="20" fill="url(#g-sea)"/><path d="M134 112 h14 M170 116 h18 M214 111 h12 M240 118 h16" stroke="#cfe9ff" stroke-width="1" opacity=".8"/>' +
+      '<g fill="#9aa9b8"><rect x="134" y="74" width="12" height="34"/><rect x="148" y="66" width="10" height="42"/><rect x="160" y="80" width="14" height="28"/><rect x="198" y="70" width="11" height="38"/><rect x="226" y="78" width="13" height="30"/><rect x="254" y="72" width="10" height="36"/></g>' +
+      '<g fill="#e9f2fb" opacity=".8"><rect x="137" y="78" width="2" height="2"/><rect x="141" y="84" width="2" height="2"/><rect x="151" y="72" width="2" height="2"/><rect x="201" y="76" width="2" height="2"/><rect x="205" y="86" width="2" height="2"/><rect x="229" y="84" width="2" height="2"/><rect x="257" y="80" width="2" height="2"/></g>' +
+      '<g stroke="#fff" stroke-width="1.6" opacity=".55">' + [36, 42, 48, 54].map(function (y) { return '<line x1="128" y1="' + y + '" x2="272" y2="' + y + '"/>'; }).join("") + "</g>" +
+      '<path d="M128 30 l40 0 -30 96 h-10z" fill="#fff" opacity=".12"/></g>';
+    s += '<path d="M200 30 v96 M128 78 h144" stroke="#fff" stroke-width="4"/>';
+    s += '<rect x="118" y="128" width="164" height="6" rx="2" fill="#f4ede2"/><rect x="118" y="133" width="164" height="2" fill="#c9b18c"/>';
+    // البرادي
+    s += '<path d="M108 18 h20 q-4 40 2 86 q-6 20-2 32 h-24 q6-60 4-118z" fill="#8a1030"/><path d="M114 22 q-2 50 0 108" stroke="#6b0a24" stroke-width="2" fill="none"/>';
+    s += '<path d="M292 18 h-20 q4 40-2 86 q6 20 2 32 h24 q-6-60-4-118z" fill="#8a1030"/><path d="M286 22 q2 50 0 108" stroke="#6b0a24" stroke-width="2" fill="none"/>';
+    s += '<rect x="100" y="16" width="200" height="4" rx="2" fill="#5a3a20"/>';
+
+    // لوحة Salah Group مضوّاية
+    s += '<rect x="22" y="22" width="78" height="30" rx="4" fill="#7a0c28"/><rect x="25" y="25" width="72" height="24" rx="3" fill="none" stroke="#c9a15a" stroke-width="1.2"/>' +
+      '<text x="61" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Cairo, sans-serif">Salah Group</text>' +
+      '<ellipse cx="61" cy="37" rx="52" ry="22" fill="#ffd9a0" opacity=".12"/>';
+    // الباب (لصفحة الزبائن)
+    s += '<rect x="28" y="66" width="56" height="112" rx="2" fill="#4a2c16"/><rect x="32" y="70" width="48" height="108" fill="url(#g-door)"/>' +
+      '<rect x="37" y="76" width="38" height="40" rx="2" fill="none" stroke="#4e2e16" stroke-width="2"/><rect x="37" y="124" width="38" height="46" rx="2" fill="none" stroke="#4e2e16" stroke-width="2"/>' +
+      '<circle cx="74" cy="124" r="2.8" fill="#e6c587"/><rect x="42" y="88" width="28" height="12" rx="2" fill="#fff8ec"/>' +
+      '<text x="56" y="97" text-anchor="middle" font-size="7.5" font-weight="800" fill="#1f9d55" font-family="Cairo, sans-serif">مفتوح</text>';
+    // الساعة
+    s += '<circle cx="340" cy="38" r="15" fill="#fff" stroke="#3a2a1a" stroke-width="3"/><circle cx="340" cy="38" r="1.6" fill="#3a2a1a"/>' +
+      '<path d="M340 38 v-9" stroke="#3a2a1a" stroke-width="2" stroke-linecap="round"/><path class="clock-hand" d="M340 38 h8" stroke="#e2001a" stroke-width="1.4" stroke-linecap="round"/>';
+    // المكتبة
+    s += '<rect x="300" y="66" width="80" height="112" fill="#6b4428"/><rect x="304" y="70" width="72" height="104" fill="#4e3019"/>';
+    [70, 104, 138].forEach(function (y, row) {
+      s += '<rect x="304" y="' + (y + 30) + '" width="72" height="4" fill="#6b4428"/>';
+      var bx = 307, cols = ["#8a1030", "#2f6fb0", "#c9a15a", "#1f9d55", "#e8e1d4", "#7a4fb0", "#d9822b"];
+      for (var k = 0; k < 9; k++) {
+        var w = 5 + ((k * 7 + row * 3) % 4), h = 20 + ((k * 5 + row) % 8);
+        if (bx + w > 372) break;
+        s += '<rect x="' + bx + '" y="' + (y + 30 - h) + '" width="' + w + '" height="' + h + '" rx=".8" fill="' + cols[(k + row * 2) % cols.length] + '"/>';
+        bx += w + 1.5;
+      }
+    });
+    // زريعة بالزاوية
+    s += '<ellipse cx="388" cy="182" rx="12" ry="3" fill="#000" opacity=".2"/><path d="M378 182 l-3-18 h26 l-3 18z" fill="#b85c38"/>' +
+      '<g fill="#2e8b57"><ellipse cx="380" cy="148" rx="5" ry="15" transform="rotate(-28 380 148)"/><ellipse cx="388" cy="142" rx="5" ry="18"/><ellipse cx="396" cy="150" rx="5" ry="14" transform="rotate(28 396 150)"/><ellipse cx="384" cy="156" rx="4" ry="10" transform="rotate(-55 384 156)" fill="#3fa46a"/></g>';
+    // لمبات معلّقة وضوّها
+    [110, 290].forEach(function (x) {
+      s += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="14" stroke="#3a2a1a" stroke-width="1.2"/>' +
+        '<path d="M' + (x - 11) + ' 22 l5-9 h12 l5 9z" fill="#2b2b33"/><ellipse cx="' + x + '" cy="22" rx="6" ry="2" fill="#fff3c4"/>' +
+        '<path d="M' + (x - 9) + ' 22 L' + (x - 60) + ' 200 L' + (x + 60) + ' 200 L' + (x + 9) + ' 22z" fill="url(#g-lamp)" opacity=".5"/>';
+    });
+    return s;
+  }
 
   // ================= الموظفين =================
-  // skin: لون البشرة، hair: لون الشعر، style: شكل الشعر، shirt: لون القميص، prop: الغرض عالطاولة
+  // كل موظف مرسوم حوالين (0,0) = نص طرف الطاولة القدّامي، وبعدين منحطو بمحلو بالـ translate/scale
   var STAFF = {
-    ushare:    { skin: "#e0ac69", hair: "#2b1d14", style: "short",  shirt: "#e2001a", prop: "router" },
-    customers: { skin: "#f1c27d", hair: "#4a2c17", style: "long",   shirt: "#2f6fb0", prop: "book" },
-    tasks:     { skin: "#c68642", hair: "#1a1a1a", style: "curly",  shirt: "#1f9d55", prop: "clipboard" },
-    replies:   { skin: "#ffdbac", hair: "#6b4a8a", style: "hijab",  shirt: "#7a4fb0", prop: "chat" },
-    marketing: { skin: "#e8b27d", hair: "#5a3a1a", style: "beard",  shirt: "#f08a00", prop: "megaphone" },
-    social:    { skin: "#f3cfa7", hair: "#8a4b1f", style: "bun",    shirt: "#d63384", prop: "phone" },
-    video:     { skin: "#a86b3c", hair: "#111111", style: "cap",    shirt: "#333a48", prop: "camera" },
-    check:     { skin: "#f1c27d", hair: "#3a2a1a", style: "glasses",shirt: "#0f8b8d", prop: "magnifier" },
-    report:    { skin: "#d9a066", hair: "#2a2a2a", style: "long",   shirt: "#8a1030", prop: "chart" }
+    service:   { at: [308, 392, 1],   side: 1,  skin: "#e0ac69", hair: "#2b1d14", style: "short", shirt: "#d0021b", extra: "headset", props: "phone" },
+    marketing: { at: [92, 392, 1],    side: -1, skin: "#f3cfa7", hair: "#8a4b1f", style: "bun",   shirt: "#d63384", props: "ringlight" },
+    accounts:  { at: [322, 282, .82], side: 1,  skin: "#f1c27d", hair: "#3a2a1a", style: "short", shirt: "#2f6fb0", extra: "glasses", props: "calculator" },
+    office:    { at: [78, 282, .82],  side: -1, skin: "#ffdbac", hair: "#6b4a8a", style: "hijab", shirt: "#7a4fb0", props: "papers" }
   };
 
   function hairBack(s) {
-    if (s.style === "long") return '<path d="M47.5 37 q0-14 12.5-14 q12.5 0 12.5 14 v17 h-25z" fill="' + s.hair + '"/>';
-    if (s.style === "hijab") return '<path d="M46 41 q0-18 14-18 q14 0 14 18 q0 10-3 14 h-22 q-3-4-3-14z" fill="' + s.hair + '"/>';
-    if (s.style === "bun") return '<circle cx="60" cy="24" r="5.5" fill="' + s.hair + '"/>';
+    if (s.style === "hijab") return '<path d="M-14 -58 q0-22 14-22 q14 0 14 22 q0 12-4 18 h-20 q-4-6-4-18z" fill="' + s.hair + '"/><path d="M-12 -44 q12 8 24 0 l2 6 q-14 8-28 0z" fill="' + s.hair + '"/>';
+    if (s.style === "bun") return '<circle cx="0" cy="-79" r="6.5" fill="' + s.hair + '"/><circle cx="-1.5" cy="-81" r="2.4" fill="#fff" opacity=".18"/>' +
+      '<path d="M-12 -66 q-2 14 2 22 h4 v-20z M12 -66 q2 14-2 22 h-4 v-20z" fill="' + s.hair + '"/>';
     return "";
   }
   function hairFront(s) {
     var h = s.hair;
-    switch (s.style) {
-      case "hijab":
-        return '<path d="M49 36 q2-9 11-9 q9 0 11 9 q-4-4-11-4 q-7 0-11 4z" fill="' + h + '"/>';
-      case "curly":
-        return '<g fill="' + h + '"><circle cx="52" cy="31" r="4.5"/><circle cx="57" cy="27.5" r="4.8"/><circle cx="63" cy="27.5" r="4.8"/><circle cx="68" cy="31" r="4.5"/><circle cx="50.5" cy="35.5" r="3"/><circle cx="69.5" cy="35.5" r="3"/></g>';
-      case "cap":
-        return '<path d="M49 35 q0-11 11-11 q11 0 11 11z" fill="' + s.shirt + '"/><rect x="47" y="33" width="20" height="3.2" rx="1.6" fill="' + s.shirt + '"/>';
-      case "beard":
-        return '<path d="M49.5 36 q0-12 10.5-12 q10.5 0 10.5 12 q-3-6-10.5-6.5 q-7.5 .5-10.5 6.5z" fill="' + h + '"/>' +
-          '<path d="M50 40 q1 9 10 9.5 q9-.5 10-9.5 q-2 4-4 4.5 q-3-1.5-6-1.5 q-3 0-6 1.5 q-2-.5-4-4.5z" fill="' + h + '"/>';
-      default:
-        return '<path d="M49.5 37 q0-13 10.5-13 q10.5 0 10.5 13 q-3-6.5-10.5-7 q-7.5 .5-10.5 7z" fill="' + h + '"/>';
-    }
+    if (s.style === "hijab") return '<path d="M-11 -67 q2-9 11-9 q9 0 11 9 q-4-4-11-4 q-7 0-11 4z" fill="' + h + '"/>';
+    if (s.style === "bun") return '<path d="M-11.8 -63 q0-14 11.8-14 q11.8 0 11.8 14 q-4-8-12-8.5 q-7 .5-11.6 8.5z" fill="' + h + '"/><path d="M-6 -73 q4-2 9 0" stroke="#fff" stroke-width="1" opacity=".25" fill="none"/>';
+    return '<path d="M-12 -63 q0-15 12-15 q12 0 12 15 q-2-3-4-4 q-6-5-15-2 q-3 1-5 6z" fill="' + h + '"/><path d="M-5 -75 q5-2 10 0" stroke="#fff" stroke-width="1" opacity=".2" fill="none"/>';
   }
-  function face(s) {
-    var glasses = s.style === "glasses"
-      ? '<g fill="none" stroke="#222" stroke-width="1.1"><circle cx="56.3" cy="38.6" r="2.9"/><circle cx="63.7" cy="38.6" r="2.9"/><path d="M59.2 38.6h1.6"/></g>' : "";
-    var mouth = s.style === "beard" ? "" : '<path d="M57.2 43 q2.8 2.2 5.6 0" stroke="#7a3b2e" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
-    return '<g class="eyes" fill="#2b1d14"><circle cx="56.3" cy="38.6" r="1.25"/><circle cx="63.7" cy="38.6" r="1.25"/></g>' +
-      '<circle cx="53" cy="42" r="1.6" fill="#e8846b" opacity=".35"/><circle cx="67" cy="42" r="1.6" fill="#e8846b" opacity=".35"/>' +
-      mouth + glasses;
+  function head(s) {
+    var o = "";
+    o += '<ellipse cx="-11.6" cy="-62" rx="2.2" ry="3" fill="' + s.skin + '"/><ellipse cx="11.6" cy="-62" rx="2.2" ry="3" fill="' + s.skin + '"/>';
+    o += '<ellipse cx="0" cy="-63" rx="11.5" ry="12.8" fill="' + s.skin + '"/>';
+    o += '<ellipse cx="3" cy="-58" rx="8" ry="8" fill="#000" opacity=".05"/>';
+    o += hairFront(s);
+    o += '<path d="M-7.5 -67 q2.5-1.3 5 0 M2.5 -67 q2.5-1.3 5 0" stroke="#3a2416" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
+    o += '<g class="eyes" fill="#2b1d14"><ellipse cx="-4.6" cy="-63" rx="1.2" ry="1.45"/><ellipse cx="4.6" cy="-63" rx="1.2" ry="1.45"/></g>';
+    o += '<path d="M0 -62 q-1.4 4 .6 4.6" stroke="#000" stroke-width=".8" opacity=".25" fill="none"/>';
+    o += '<path d="M-3 -55.5 q3 2 6 0" stroke="#8a3b2e" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
+    o += '<circle cx="-7.5" cy="-58" r="1.8" fill="#e8846b" opacity=".3"/><circle cx="7.5" cy="-58" r="1.8" fill="#e8846b" opacity=".3"/>';
+    if (s.extra === "glasses") o += '<g fill="none" stroke="#222" stroke-width="1"><rect x="-8.4" y="-65.6" width="6.6" height="5" rx="1.6"/><rect x="1.8" y="-65.6" width="6.6" height="5" rx="1.6"/><path d="M-1.8 -63.5 h3.6"/></g>';
+    if (s.extra === "headset") o += '<path d="M-12.5 -62 q0-19 12.5-19 q12.5 0 12.5 19" stroke="#222" stroke-width="2.2" fill="none"/>' +
+      '<rect x="-15" y="-66" width="5" height="9" rx="2" fill="#222"/><rect x="10" y="-66" width="5" height="9" rx="2" fill="#222"/>' +
+      '<path d="M-12.5 -58 q2 6 9 4.5" stroke="#222" stroke-width="1.3" fill="none"/><circle cx="-3.2" cy="-53.6" r="1.6" fill="#222"/>';
+    return o;
   }
-
-  function prop(p) {
-    switch (p) {
-      case "router":
-        return '<g transform="translate(88 0)"><rect x="0" y="60" width="20" height="8" rx="2" fill="#2d2f36"/>' +
-          '<rect x="3" y="49" width="1.6" height="12" rx=".8" fill="#2d2f36"/><rect x="15.4" y="49" width="1.6" height="12" rx=".8" fill="#2d2f36"/>' +
-          '<circle cx="5" cy="64" r="1" fill="#3ddc84"/><circle cx="9" cy="64" r="1" fill="#3ddc84"/>' +
-          '<g class="waves" fill="none" stroke="#e2001a" stroke-width="1.4" stroke-linecap="round"><path d="M6 46 q4-4 8 0"/><path d="M3 42.5 q7-6.5 14 0"/></g></g>';
-      case "book":
-        return '<g transform="translate(10 0)"><path d="M0 67 l2-9 h10 l2 9z" fill="#fff8ec" stroke="#b08a5a" stroke-width=".6"/>' +
-          '<path d="M12 67 l2-9 h10 l2 9z" fill="#fff8ec" stroke="#b08a5a" stroke-width=".6"/>' +
-          '<path d="M3 61h7M3 63.5h6M15 61h7M15 63.5h5" stroke="#8a1030" stroke-width=".7"/><rect x="12.4" y="57" width="1.3" height="10.5" fill="#8a1030"/></g>';
-      case "clipboard":
-        return '<g transform="translate(90 0)"><rect x="0" y="50" width="15" height="18" rx="1.5" fill="#a86f3c"/><rect x="2" y="52.5" width="11" height="14" fill="#fff"/>' +
-          '<rect x="4.5" y="48.5" width="6" height="3.2" rx="1" fill="#555"/><path d="M3.8 56l1.2 1.2 2-2M3.8 60l1.2 1.2 2-2" stroke="#1f9d55" stroke-width=".9" fill="none"/>' +
-          '<path d="M8 56.5h3.5M8 60.5h3.5M4 64h7" stroke="#999" stroke-width=".8"/></g>';
-      case "chat":
-        return '<g class="float"><path d="M88 44 h18 a3 3 0 0 1 3 3 v8 a3 3 0 0 1 -3 3 h-11 l-4 4 v-4 h-3 a3 3 0 0 1 -3 -3 v-8 a3 3 0 0 1 3 -3z" fill="#1f9d55"/>' +
-          '<circle cx="92" cy="51" r="1.2" fill="#fff"/><circle cx="97" cy="51" r="1.2" fill="#fff"/><circle cx="102" cy="51" r="1.2" fill="#fff"/></g>';
-      case "megaphone":
-        return '<g transform="translate(86 0)"><path d="M2 58 l14-7 v16 l-14-6z" fill="#f08a00"/><rect x="0" y="57.5" width="4" height="5" rx="1" fill="#c26a00"/>' +
-          '<rect x="4" y="62" width="2.4" height="6" rx="1" fill="#555"/><g class="waves" stroke="#f08a00" stroke-width="1.2" fill="none" stroke-linecap="round"><path d="M19 55 q3 4 0 8"/><path d="M22 52.5 q5 6.5 0 13"/></g></g>';
-      case "phone":
-        return '<g transform="translate(92 0)"><rect x="0" y="50" width="11" height="18" rx="2" fill="#1c1c22"/><rect x="1.2" y="52" width="8.6" height="13" rx="1" fill="#3b5998"/>' +
-          '<path d="M3 56h5M3 58.5h4" stroke="#fff" stroke-width=".9"/><circle class="ping" cx="10" cy="51" r="2.3" fill="#e2001a"/></g>';
-      case "camera":
-        return '<g transform="translate(86 0)"><rect x="0" y="54" width="18" height="12" rx="2" fill="#2d2f36"/><rect x="4" y="51.5" width="7" height="3" rx="1" fill="#2d2f36"/>' +
-          '<circle cx="9" cy="60" r="4.2" fill="#555"/><circle cx="9" cy="60" r="2.4" fill="#8ab4f8"/><circle class="rec" cx="15.5" cy="56.5" r="1.3" fill="#e2001a"/>' +
-          '<path d="M9 66 v2" stroke="#2d2f36" stroke-width="2"/></g>';
-      case "magnifier":
-        return '<g transform="translate(90 0)" class="float"><circle cx="8" cy="54" r="6" fill="#cfe8ff" stroke="#3a3a44" stroke-width="2.2"/>' +
-          '<path d="M12.3 58.3 l5 5" stroke="#8a5529" stroke-width="3.2" stroke-linecap="round"/></g>';
-      case "chart":
-        return '<g transform="translate(10 0)"><rect x="0" y="48" width="22" height="16" rx="1.5" fill="#1c1c22"/><rect x="1.5" y="49.5" width="19" height="13" fill="#fff"/>' +
-          '<rect x="4" y="57" width="3" height="4" fill="#e2001a"/><rect x="9" y="54" width="3" height="7" fill="#c9a15a"/><rect x="14" y="51.5" width="3" height="9.5" fill="#1f9d55"/>' +
-          '<rect x="9" y="64" width="4" height="4" fill="#1c1c22"/></g>';
+  function monitor() {
+    return '<rect x="20" y="-46" width="32" height="27" rx="2.5" fill="#2b2e36"/><rect x="21.5" y="-44.5" width="29" height="24" rx="1.5" fill="#353945"/>' +
+      '<path d="M22 -44 l10 0 -8 23 h-2z" fill="#fff" opacity=".06"/><circle cx="36" cy="-32.5" r="1.4" fill="#5d6270"/>' +
+      '<rect x="34" y="-19.5" width="4" height="8" fill="#4a4f5c"/><ellipse cx="36" cy="-11" rx="8" ry="1.8" fill="#4a4f5c"/>';
+  }
+  function props(kind) {
+    switch (kind) {
+      case "phone": // تلفون أرضي
+        return '<path d="M-50 -12 l3-9 h18 l3 9z" fill="#2b2e36"/><rect x="-47" y="-25" width="16" height="5" rx="2.5" fill="#1c1c22"/>' +
+          '<g fill="#8f95a3"><rect x="-44" y="-18" width="2.5" height="1.6"/><rect x="-40" y="-18" width="2.5" height="1.6"/><rect x="-36" y="-18" width="2.5" height="1.6"/></g>' +
+          '<circle class="ping" cx="-30" cy="-22" r="1.6" fill="#3ddc84"/>';
+      case "ringlight":
+        return '<line x1="-44" y1="-12" x2="-44" y2="-46" stroke="#3a3a44" stroke-width="1.8"/><ellipse cx="-44" cy="-11.5" rx="7" ry="1.8" fill="#3a3a44"/>' +
+          '<circle class="ring" cx="-44" cy="-60" r="20" fill="url(#g-ring)"/><circle cx="-44" cy="-60" r="13" fill="none" stroke="#fffbe8" stroke-width="4"/>' +
+          '<rect x="-34" y="-24" width="13" height="10" rx="2" fill="#2d2f36"/><circle cx="-27.5" cy="-19" r="3.2" fill="#555"/><circle cx="-27.5" cy="-19" r="1.8" fill="#8ab4f8"/><circle class="rec" cx="-23" cy="-22.5" r="1" fill="#e2001a"/>';
+      case "calculator":
+        return '<rect x="-50" y="-22" width="14" height="14" rx="2" fill="#3a3d46" transform="skewX(-8)"/><rect x="-47" y="-20.5" width="9" height="3.5" fill="#bfe6c0" transform="skewX(-8)"/>' +
+          '<g fill="#d7d9de" transform="skewX(-8)"><rect x="-47.5" y="-15.5" width="2.2" height="1.6"/><rect x="-44" y="-15.5" width="2.2" height="1.6"/><rect x="-40.5" y="-15.5" width="2.2" height="1.6"/><rect x="-47.5" y="-12.5" width="2.2" height="1.6"/><rect x="-44" y="-12.5" width="2.2" height="1.6"/><rect x="-40.5" y="-12.5" width="2.2" height="1.6"/></g>' +
+          '<g><rect x="-33" y="-26" width="16" height="4" rx="1" fill="#2f6fb0"/><rect x="-32" y="-30" width="15" height="4" rx="1" fill="#c9a15a"/><rect x="-33" y="-34" width="16" height="4" rx="1" fill="#8a1030"/></g>';
+      case "papers":
+        return '<path d="M-52 -12 l2-10 h22 l2 10z" fill="#8a5529"/><path d="M-49 -16 l1.5-8 h18 l1.5 8z" fill="#fff"/><path d="M-48 -19 l1.5-8 h18 l1.5 8z" fill="#f7f3ea"/>' +
+          '<path d="M-44 -24 h11 M-44 -21.5 h9" stroke="#999" stroke-width=".7"/>' +
+          '<rect x="-24" y="-22" width="8" height="10" rx="1.5" fill="#fff"/><path d="M-16 -19.5 q3.5 0 3.5 2.5 q0 2.5-3.5 2.5" stroke="#fff" stroke-width="1.3" fill="none"/>' +
+          '<g class="steam" stroke="#bbb" stroke-width=".9" fill="none" stroke-linecap="round"><path d="M-22 -25 q-2-3 0-6"/><path d="M-18.5 -25 q-2-3 0-6"/></g>';
     }
     return "";
   }
-
-  function employee(name) {
-    var s = STAFF[name];
-    return '<svg class="art" viewBox="4 16 112 80" aria-hidden="true" focusable="false">' +
-      // الكرسي ورا الموظف
-      '<rect x="39" y="30" width="42" height="44" rx="10" fill="#3b3f4a"/><rect x="42" y="33" width="36" height="12" rx="6" fill="#4a4f5c"/>' +
-      '<g class="person">' + hairBack(s) +
-      '<rect x="56" y="45" width="8" height="7" fill="' + s.skin + '"/>' +
-      '<path d="M41 72 v-11 q0-11 11-12 h16 q11 1 11 12 v11z" fill="' + s.shirt + '"/>' +
-      '<path d="M56 49 l4 5 l4-5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>' +
-      '<circle cx="60" cy="37" r="10.5" fill="' + s.skin + '"/>' + hairFront(s) + face(s) +
-      '</g>' +
-      // الإيدين عالكيبورد
-      '<g class="arm-l"><path d="M44 57 q-5 6 -3 11" stroke="' + s.shirt + '" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="42" cy="68" r="3.2" fill="' + s.skin + '"/></g>' +
-      '<g class="arm-r"><path d="M76 57 q5 6 3 11" stroke="' + s.shirt + '" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="78" cy="68" r="3.2" fill="' + s.skin + '"/></g>' +
-      // اللابتوب (منشوف ضهرو)
-      '<path d="M47 68.5 l3.2-12.5 h19.6 l3.2 12.5z" fill="#c9ccd4"/><circle cx="60" cy="62" r="1.8" fill="#e6c587"/>' +
-      prop(s.prop) +
-      // الطاولة
-      '<rect x="4" y="68" width="112" height="7" rx="2.5" fill="#deaa72"/><rect x="4" y="68" width="112" height="2" rx="1" fill="#f0c58f"/>' +
-      '<rect x="9" y="75" width="102" height="19" rx="2" fill="#a86f3c"/><rect x="70" y="79" width="36" height="11" rx="1.5" fill="#94602f"/>' +
-      '<rect x="85" y="83.5" width="6" height="1.8" rx=".9" fill="#e6c587"/>' +
-      '</svg>';
+  function employee(key) {
+    var s = STAFF[key], m = s.side, o = "";
+    var a = s.at;
+    o += '<g class="fig fig-' + key + '" transform="translate(' + a[0] + " " + a[1] + ") scale(" + a[2] + ')">';
+    o += '<ellipse cx="0" cy="40" rx="70" ry="10" fill="#000" opacity=".22" filter="url(#f-soft)"/>';
+    // الكرسي
+    o += '<rect x="-22" y="-84" width="44" height="60" rx="11" fill="url(#g-chair)"/><rect x="-18" y="-80" width="36" height="14" rx="7" fill="#fff" opacity=".07"/>';
+    // الشخص
+    o += '<g class="person">' + hairBack(s);
+    o += '<rect x="-4.5" y="-53" width="9" height="9" fill="' + s.skin + '"/><rect x="-4.5" y="-50" width="9" height="3" fill="#000" opacity=".08"/>';
+    o += '<path d="M-27 0 V-30 Q-27 -46 -11 -48 H11 Q27 -46 27 -30 V0 Z" fill="' + s.shirt + '"/>';
+    o += '<path d="M-27 0 V-30 Q-27 -46 -11 -48 H11 Q27 -46 27 -30 V0 Z" fill="url(#g-shine)"/>';
+    o += '<path d="M-6 -47 l6 7 l6 -7" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/>';
+    o += head(s) + "</g>";
+    // الطاولة من فوق
+    o += '<path d="M-58 -13 H58 L66 0 H-66 Z" fill="url(#g-desk-top)"/><path d="M-58 -13 H58 L59 -11.5 H-59 Z" fill="#f2c995"/>';
+    o += '<path d="M-14 -7 h28 l2 4 h-32z" fill="#3a3d46"/><path d="M-12 -6 h24" stroke="#5d6270" stroke-width=".8" stroke-dasharray="2 1"/>';
+    // الشاشة والأغراض (بيتقلبوا عالجهة التانية للموظفين عالشمال)
+    o += '<g transform="scale(' + m + ' 1)">' + monitor() + "</g>";
+    o += '<g transform="scale(' + m + ' 1)">' + props(s.props) + "</g>";
+    // الإيدين عالكيبورد
+    o += '<g class="arm-l"><path d="M-22 -36 q-4 20 7 32" stroke="' + s.shirt + '" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="-12" cy="-4" rx="4" ry="3" fill="' + s.skin + '"/></g>';
+    o += '<g class="arm-r"><path d="M22 -36 q4 20 -7 32" stroke="' + s.shirt + '" stroke-width="8" stroke-linecap="round" fill="none"/><ellipse cx="12" cy="-4" rx="4" ry="3" fill="' + s.skin + '"/></g>';
+    // وجّ الطاولة
+    o += '<rect x="-66" y="0" width="132" height="34" rx="2" fill="url(#g-desk-front)"/><rect x="-66" y="0" width="132" height="2.5" fill="#c48a52"/>';
+    o += '<rect x="-66" y="0" width="7" height="40" fill="#6e4220"/><rect x="59" y="0" width="7" height="40" fill="#6e4220"/>';
+    o += '<rect x="' + (m > 0 ? 18 : -54) + '" y="7" width="36" height="21" rx="1.5" fill="#000" opacity=".1"/><rect x="' + (m > 0 ? 31 : -41) + '" y="16" width="10" height="2.4" rx="1.2" fill="#e6c587"/>';
+    o += "</g>";
+    return o;
   }
 
   // ================= المدير =================
+  // السجادة عالأرض (بتنرسم قبل كل الطاولات)
+  function rug() {
+    return '<ellipse cx="200" cy="268" rx="128" ry="34" fill="#7a0c28"/><ellipse cx="200" cy="268" rx="120" ry="30" fill="none" stroke="#c9a15a" stroke-width="2"/>' +
+      '<ellipse cx="200" cy="268" rx="104" ry="24" fill="none" stroke="#c9a15a" stroke-width="1" stroke-dasharray="4 4" opacity=".8"/>';
+  }
   function boss() {
-    return '<svg class="art" viewBox="0 0 120 200" aria-hidden="true" focusable="false">' +
-      '<ellipse cx="60" cy="178" rx="58" ry="20" fill="#c9a15a" opacity=".35"/><ellipse cx="60" cy="178" rx="50" ry="15" fill="none" stroke="#c9a15a" stroke-width="1.5" opacity=".7"/>' +
-      // كرسي جلد كبير
-      '<rect x="32" y="66" width="56" height="80" rx="14" fill="#2b0010"/><rect x="38" y="72" width="44" height="22" rx="10" fill="#4a0a1e"/>' +
-      '<g class="boss-person">' +
-      // جسم بالبدلة
-      '<rect x="55" y="93" width="10" height="9" fill="#e0ac69"/>' +
-      '<path d="M34 150 v-30 q0-18 17-20 h18 q17 2 17 20 v30z" fill="#1f2a44"/>' +
-      '<path d="M52 100 l8 18 l8-18z" fill="#fff"/><path d="M58.3 103 h3.4 l1.2 3 -2.9 14 -2.9-14z" fill="#c8102e"/>' +
-      '<path d="M51 100 l9 20 -6 -1 -7 -14z M69 100 l-9 20 6 -1 7 -14z" fill="#18213a"/>' +
-      '<rect x="71" y="112" width="7" height="2.5" rx="1" fill="#fff" opacity=".85"/>' +
-      // الإيد اليمين عالطاولة
-      '<path d="M80 110 q8 14 2 32" stroke="#1f2a44" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="81" cy="143" r="4.6" fill="#e0ac69"/>' +
-      // الإيد يلي عم تأشّر (بتتحرّك)
-      '<g class="boss-arm"><path d="M40 110 q-12 -6 -16 -24" stroke="#1f2a44" stroke-width="10" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="23.5" cy="83" r="4.8" fill="#e0ac69"/><rect x="21.6" y="72" width="3.4" height="10" rx="1.7" fill="#e0ac69"/></g>' +
-      // الراس
-      '<circle cx="60" cy="78" r="15" fill="#e0ac69"/>' +
-      '<path d="M45 77 q0-18 15-18 q15 0 15 18 q-2-9-8-10.5 q-7 3-16 1 q-5 3-6 9.5z" fill="#2b1d14"/>' +
-      '<path d="M45.6 79 q-1.5 0-1.5 3 q0 3 2 3.2z M74.4 79 q1.5 0 1.5 3 q0 3-2 3.2z" fill="#d49a5c"/>' +
-      '<path d="M52 73.5 q3-1.6 5.5 0 M62.5 73.5 q2.5-1.6 5.5 0" stroke="#2b1d14" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
-      '<g class="eyes" fill="#2b1d14"><circle cx="54.5" cy="78" r="1.6"/><circle cx="65.5" cy="78" r="1.6"/></g>' +
-      '<path d="M52 85 q8 4.5 16 0 q-1 5 -8 7 q-7-2 -8-7z" fill="#2b1d14" opacity=".85"/>' +
-      '<ellipse class="mouth" cx="60" cy="86.5" rx="3" ry="1.6" fill="#7a2a22"/>' +
-      '</g>' +
-      // الطاولة الكبيرة
-      '<rect x="2" y="140" width="116" height="10" rx="3" fill="#6b1a2a"/><rect x="2" y="140" width="116" height="2.5" rx="1.2" fill="#9a2a40"/>' +
-      '<rect x="7" y="150" width="106" height="40" rx="3" fill="#4a0014"/><rect x="7" y="150" width="106" height="40" rx="3" fill="none" stroke="#c9a15a" stroke-width="1.2"/>' +
-      '<rect x="36" y="158" width="48" height="14" rx="2" fill="#c9a15a"/>' +
-      '<text x="60" y="168.5" text-anchor="middle" font-size="9" font-weight="800" fill="#2b0010" font-family="Cairo, sans-serif">المدير</text>' +
-      // عالطاولة: لابتوب وفنجان قهوة
-      '<path d="M50 140.5 l3-11 h14 l3 11z" fill="#c9ccd4"/><circle cx="60" cy="135" r="1.5" fill="#e6c587"/>' +
-      '<rect x="12" y="131" width="9" height="9.5" rx="1.5" fill="#fff"/><path d="M21 133.5 q4 0 4 3 q0 3-4 3" stroke="#fff" stroke-width="1.4" fill="none"/>' +
-      '<g class="steam" stroke="#bbb" stroke-width="1" fill="none" stroke-linecap="round"><path d="M14.5 128 q-2-3 0-6"/><path d="M18.5 128 q-2-3 0-6"/></g>' +
-      '<rect x="96" y="133" width="12" height="7.5" rx="1" fill="#1c1c22"/><rect x="97.2" y="134.2" width="9.6" height="5" rx=".5" fill="#3ddc84"/>' +
-      '</svg>';
+    var o = '<g class="fig fig-boss">';
+    o += '<ellipse cx="200" cy="282" rx="92" ry="10" fill="#000" opacity=".3" filter="url(#f-soft)"/>';
+    // كرسي جلد عالي
+    o += '<rect x="170" y="112" width="60" height="104" rx="16" fill="url(#g-leather)"/><rect x="176" y="118" width="48" height="26" rx="12" fill="#fff" opacity=".06"/>' +
+      '<g fill="#c9a15a" opacity=".7"><circle cx="182" cy="152" r="1.2"/><circle cx="200" cy="152" r="1.2"/><circle cx="218" cy="152" r="1.2"/><circle cx="191" cy="166" r="1.2"/><circle cx="209" cy="166" r="1.2"/></g>';
+    o += '<g class="boss-person">';
+    // الجسم بالبدلة
+    o += '<rect x="194" y="158" width="12" height="11" fill="#e0ac69"/>';
+    o += '<path d="M166 234 V196 Q166 172 186 168 H214 Q234 172 234 196 V234 Z" fill="url(#g-suit)"/>';
+    o += '<path d="M190 168 l10 26 l10 -26z" fill="#fff"/><path d="M197.6 172 h4.8 l1.6 4 -4 20 -4 -20z" fill="#c8102e"/><path d="M197.6 172 h4.8 l-.8 3 h-3.2z" fill="#9a0c22"/>';
+    o += '<path d="M188 168 l12 28 -8 -1.5 -10 -20z M212 168 l-12 28 8 -1.5 10 -20z" fill="#111a30"/>';
+    o += '<path d="M218 184 h8 l-1 3 h-6z" fill="#fff" opacity=".9"/>';
+    // الإيد يلي عم تأشّر
+    o += '<g class="boss-arm"><path d="M172 182 q-14 -6 -20 -30" stroke="url(#g-suit)" stroke-width="12" stroke-linecap="round" fill="none"/>' +
+      '<path d="M152 154 l-1 -3" stroke="#fff" stroke-width="12" stroke-linecap="butt" opacity=".9"/>' +
+      '<ellipse cx="151" cy="146" rx="5.5" ry="6" fill="#e0ac69"/><rect x="148.6" y="131" width="4.2" height="12" rx="2.1" fill="#e0ac69"/></g>';
+    // الإيد التانية عالطاولة
+    o += '<path d="M228 188 q10 18 0 38" stroke="url(#g-suit)" stroke-width="12" stroke-linecap="round" fill="none"/><ellipse cx="226" cy="228" rx="6" ry="4.5" fill="#e0ac69"/>';
+    // الراس
+    o += '<ellipse cx="184" cy="146" rx="2.8" ry="4" fill="#d49a5c"/><ellipse cx="216" cy="146" rx="2.8" ry="4" fill="#d49a5c"/>';
+    o += '<ellipse cx="200" cy="145" rx="16" ry="18" fill="#e0ac69"/><ellipse cx="204" cy="152" rx="11" ry="10" fill="#000" opacity=".05"/>';
+    o += '<path d="M184 144 q-1-22 16-22 q17 0 16 22 q-2-9-6-11 q-8 3-19 1 q-5 3-7 10z" fill="#2b1d14"/>' +
+      '<path d="M186 136 q2-2 4-1 M212 135 q1 2 2 5" stroke="#9a8a80" stroke-width="1.2" opacity=".7" fill="none"/>';
+    o += '<path d="M191 139.5 q3.5-2 7 0 M202 139.5 q3.5-2 7 0" stroke="#2b1d14" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    o += '<g class="eyes" fill="#2b1d14"><ellipse cx="194.5" cy="145" rx="1.6" ry="1.9"/><ellipse cx="205.5" cy="145" rx="1.6" ry="1.9"/></g>';
+    o += '<path d="M200 146 q-2 5 1 6" stroke="#000" stroke-width="1" opacity=".22" fill="none"/>';
+    o += '<path d="M190 153 q10 5 20 0 q-1 8 -10 10 q-9 -2 -10 -10z" fill="#2b1d14" opacity=".88"/>';
+    o += '<ellipse class="mouth" cx="200" cy="155.5" rx="3.4" ry="1.5" fill="#7a2a22"/>';
+    o += "</g>";
+    // الطاولة التنفيذية
+    o += '<path d="M128 218 H272 L284 232 H116 Z" fill="url(#g-boss-top)"/><path d="M128 218 H272 L273.5 220 H126.5 Z" fill="#a8455a"/>';
+    // عالطاولة: شاشة، فنجان قهوة، لمبة مكتب، أوراق
+    o += '<rect x="208" y="190" width="40" height="28" rx="3" fill="#1c1c22"/><rect x="209.5" y="191.5" width="37" height="25" rx="2" fill="#2a2d36"/><circle cx="228" cy="204" r="1.6" fill="#c9a15a"/>' +
+      '<rect x="226" y="218" width="4" height="5" fill="#3a3d46"/><ellipse cx="228" cy="224" rx="9" ry="2" fill="#3a3d46"/>';
+    o += '<rect x="140" y="214" width="10" height="11" rx="1.6" fill="#fff"/><path d="M150 217 q4 0 4 3 q0 3-4 3" stroke="#fff" stroke-width="1.5" fill="none"/>' +
+      '<g class="steam" stroke="#ccc" stroke-width="1.1" fill="none" stroke-linecap="round"><path d="M143 211 q-2-3 0-6"/><path d="M147 211 q-2-3 0-6"/></g>';
+    o += '<path d="M158 226 l3-6 h16 l3 6z" fill="#fff" opacity=".9"/><path d="M162 223.5 h12" stroke="#bbb" stroke-width=".7"/>';
+    o += '<path d="M262 226 l-4-22 M258 204 l-12 4 l2 6 l10-4z" stroke="#c9a15a" stroke-width="1.8" fill="#c9a15a"/><ellipse cx="263" cy="226.5" rx="6" ry="1.6" fill="#c9a15a"/>';
+    // وجّ الطاولة
+    o += '<rect x="116" y="232" width="168" height="44" rx="3" fill="url(#g-boss-front)"/><rect x="116" y="232" width="168" height="2.5" fill="#c9a15a"/>' +
+      '<rect x="122" y="240" width="156" height="30" rx="2" fill="none" stroke="#c9a15a" stroke-width="1" opacity=".7"/>' +
+      '<rect x="174" y="244" width="52" height="14" rx="2" fill="#c9a15a"/><text x="200" y="254.5" text-anchor="middle" font-size="7" font-weight="800" fill="#2b0010" font-family="Cairo, sans-serif">SALAH GROUP</text>';
+    o += "</g>";
+    return o;
   }
 
-  function door() {
-    return '<svg class="art" viewBox="0 0 120 96" aria-hidden="true" focusable="false">' +
-      '<rect x="30" y="4" width="60" height="90" rx="3" fill="#3a2414"/><rect x="34" y="8" width="52" height="86" rx="2" fill="#7a4a28"/>' +
-      '<rect x="40" y="14" width="40" height="30" rx="2" fill="none" stroke="#5f381c" stroke-width="2"/><rect x="40" y="52" width="40" height="34" rx="2" fill="none" stroke="#5f381c" stroke-width="2"/>' +
-      '<circle cx="44" cy="52" r="3" fill="#e6c587"/>' +
-      '<rect x="44" y="20" width="32" height="12" rx="2" fill="#fff8ec"/><text x="60" y="29" text-anchor="middle" font-size="7.5" font-weight="800" fill="#7a0c28" font-family="Cairo, sans-serif">مفتوح</text>' +
-      '</svg>';
-  }
+  host.innerHTML = '<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMid slice" focusable="false">' + DEFS + room() +
+    rug() + boss() + employee("office") + employee("accounts") + employee("marketing") + employee("service") +
+    '<rect width="400" height="440" fill="url(#g-vignette)" pointer-events="none"/></svg>';
 
-  // ================= الحيط فوق =================
-  function wall() {
-    return '<svg viewBox="0 0 360 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
-      '<rect width="360" height="56" fill="#f6efe4"/><rect y="50" width="360" height="6" fill="#c9a15a"/>' +
-      // الشباك
-      '<rect x="26" y="8" width="70" height="36" rx="3" fill="#fff"/><rect x="29" y="11" width="64" height="30" fill="#bfe3ff"/>' +
-      '<circle class="sun" cx="80" cy="19" r="5" fill="#ffd34d"/><path d="M29 35 q14-9 26-2 q12-8 22 0 q8-4 16 2 v6 h-64z" fill="#9ccf8a"/>' +
-      '<path d="M61 11 v30 M29 26 h64" stroke="#fff" stroke-width="2.5"/>' +
-      // لوحة Salah Group
-      '<rect x="140" y="9" width="80" height="32" rx="4" fill="#7a0c28"/><rect x="143" y="12" width="74" height="26" rx="3" fill="none" stroke="#c9a15a" stroke-width="1.2"/>' +
-      '<text x="180" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Cairo, sans-serif">Salah Group</text>' +
-      // الساعة
-      '<circle cx="262" cy="25" r="13" fill="#fff" stroke="#3a2a1a" stroke-width="2.5"/><path d="M262 25 v-8" stroke="#3a2a1a" stroke-width="2" stroke-linecap="round"/>' +
-      '<path class="clock-hand" d="M262 25 h7" stroke="#e2001a" stroke-width="1.5" stroke-linecap="round"/>' +
-      // الزريعة
-      '<path d="M318 50 l-3-13 h18 l-3 13z" fill="#b85c38"/>' +
-      '<g fill="#2e8b57"><ellipse cx="318" cy="30" rx="4" ry="9" transform="rotate(-25 318 30)"/><ellipse cx="324" cy="26" rx="4" ry="10"/><ellipse cx="330" cy="30" rx="4" ry="9" transform="rotate(25 330 30)"/></g>' +
-      '</svg>';
-  }
-
-  // ================= الرسم =================
-  var grid = document.querySelector(".desk-grid");
-  if (!grid) return;
-  grid.classList.add("scene");
-
-  var w = document.createElement("div");
-  w.className = "room-wall";
-  w.innerHTML = wall();
-  grid.insertBefore(w, grid.firstChild);
-
-  function addArt(el, svg) {
-    var span = document.createElement("span");
-    span.className = "art-wrap";
-    span.innerHTML = svg;
-    el.insertBefore(span, el.firstChild);
-  }
-  Object.keys(STAFF).forEach(function (name) {
-    var d = grid.querySelector('[data-desk="' + name + '"]');
-    if (d) addArt(d, employee(name));
-  });
-  var bossEl = grid.querySelector('[data-desk="manager"]');
+  // ================= المدير بيعطي أوامر =================
+  // manager.js بيبعت "sg:order" لما يشغّل أداة: المدير بيحكي، والموظف المسؤول بيضوي وبيقول "تمام"
+  var bossEl = document.querySelector('.desk[data-desk="manager"]');
   var say = null;
   if (bossEl) {
-    addArt(bossEl, boss());
     say = document.createElement("span");
     say.className = "boss-say";
     say.setAttribute("aria-live", "polite");
     say.textContent = "شو بدك نعمل اليوم؟";
     bossEl.insertBefore(say, bossEl.firstChild);
   }
-  var doorEl = grid.querySelector(".door");
-  if (doorEl) addArt(doorEl, door());
-
-  // ================= المدير بيعطي أوامر =================
-  // manager.js بيبعت "sg:order" لما يشغّل أداة: المدير بيحكي، والموظف المسؤول بيضوي وبيقول "تمام"
   var ORDERS = {
-    office_overview: ["report", "عطوني ملخص اليوم"],
-    list_customers: ["customers", "جيبيلي لائحة الزباين"],
+    office_overview: ["report", "عطيني ملخص اليوم"],
+    list_customers: ["customers", "جيبلي لائحة الزباين"],
     customer_details: ["customers", "شو حساب هالزبون؟"],
-    add_customer: ["customers", "زيدي زبون عالدفتر"],
-    record_debt_or_payment: ["customers", "سجّلي بالدفتر"],
-    tasks: ["tasks", "شوف المهام"],
+    add_customer: ["customers", "زيد زبون عالدفتر"],
+    record_debt_or_payment: ["customers", "سجّل بالدفتر"],
+    tasks: ["tasks", "شوفي المهام"],
     get_prices: ["check", "شو الأسعار بالتطبيق؟"],
     make_ushare_link: ["ushare", "اعمل رابط اليوشير"],
-    whatsapp_button: ["replies", "حضّري رسالة واتساب"],
+    whatsapp_button: ["replies", "حضّر رسالة واتساب"],
     social_plan: ["social", "شوفي جدول النشر"],
-    prepare_video: ["video", "جهّز الفيديو"],
-    ready_reply: ["replies", "جيبيلي الرد الجاهز"],
-    marketing_post: ["marketing", "جهّز البوست"],
+    prepare_video: ["video", "جهّزي الفيديو"],
+    ready_reply: ["replies", "جيبلي الرد الجاهز"],
+    marketing_post: ["marketing", "جهّزي البوست"],
     make_image: ["social", "اعمليلي صورة"],
     app_issues: ["check", "شو الغلطات بالتطبيق؟"]
   };
@@ -236,34 +286,36 @@
   function bossSays(text, ms) {
     if (!say) return;
     say.textContent = text;
+    say.classList.remove("talking");
+    void say.offsetWidth;
     say.classList.add("talking");
-    bossEl.classList.add("ordering");
+    document.body.classList.add("boss-ordering");
     clearTimeout(sayTimer);
-    sayTimer = setTimeout(function () {
-      say.classList.remove("talking");
-      bossEl.classList.remove("ordering");
-    }, ms || 3000);
+    sayTimer = setTimeout(function () { document.body.classList.remove("boss-ordering"); }, ms || 3000);
   }
-  function staffAnswers(name) {
-    var d = grid.querySelector('[data-desk="' + name + '"]');
-    if (!d) return;
+  function staffAnswers(job) {
+    var d = document.querySelector('.desk[data-jobs~="' + job + '"]');
+    if (!d || d === bossEl) return;
     var b = d.querySelector(".desk-say");
     if (!b) { b = document.createElement("span"); b.className = "desk-say"; b.setAttribute("aria-hidden", "true"); d.appendChild(b); }
     b.textContent = "تمام 👍";
     d.classList.remove("working");
     void d.offsetWidth; // حتى تعيد الحركة إذا انطلبت مرتين ورا بعض
     d.classList.add("working");
+    var m = /emp-(\w+)/.exec(d.className);
+    var emp = m && host.querySelector(".fig-" + m[1]);
+    if (emp) emp.classList.add("busy");
     clearTimeout(d._t);
-    d._t = setTimeout(function () { d.classList.remove("working"); }, 2600);
+    d._t = setTimeout(function () { d.classList.remove("working"); if (emp) emp.classList.remove("busy"); }, 2600);
   }
   window.addEventListener("sg:order", function (e) {
     var det = e.detail || {};
     if (det.thinking) { bossSays("لحظة، عم فكّر...", 60000); return; }
     if (det.done) { bossSays(det.text || "خلصنا ✓", 3500); return; }
     var o = ORDERS[det.tool];
-    var desk = det.tool === "open_desk" && det.desk ? det.desk : o && o[0];
-    if (!desk) return;
+    var job = det.tool === "open_desk" && det.desk ? det.desk : o && o[0];
+    if (!job) return;
     bossSays(o ? o[1] : "روح عالمكتب", 3500);
-    setTimeout(function () { staffAnswers(desk); }, 500);
+    setTimeout(function () { staffAnswers(job); }, 500);
   });
 })();

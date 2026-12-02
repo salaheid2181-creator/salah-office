@@ -5,6 +5,48 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
+
+function isoDay(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function topOf(list, type, n) {
+  const m = new Map();
+  list.filter(e => e.type === type && e.v).forEach(e => {
+    const k = e.v.toLowerCase();
+    const x = m.get(k) || { v: e.v, c: 0 };
+    x.c++; m.set(k, x);
+  });
+  return [...m.values()].sort((a, b) => b.c - a.c).slice(0, n || 10);
+}
+async function fetchEvents(days) {
+  const apps = getApps();
+  if (!apps.length || !getAuth(apps[0]).currentUser) throw new Error("signin");
+  const from = new Date(); from.setDate(from.getDate() - (days - 1));
+  const snap = await getDocs(query(collection(getFirestore(apps[0]), "site_events"), where("day", ">=", isoDay(from))));
+  const list = [];
+  snap.forEach(d => list.push(d.data()));
+  return list;
+}
+// للمدير: ملخّص بالأرقام
+window.SGPageStats = {
+  async summary(days) {
+    days = [1, 7, 30].includes(days) ? days : 7;
+    let list;
+    try { list = await fetchEvents(days); }
+    catch (e) { return { error: e.message === "signin" ? "صاحب المكتب لازم يفوت بحسابو (زر ☁️ فوق) حتى نقدر نقرا الإحصائيات" : "ما قدرنا نجيب الإحصائيات هلّق" }; }
+    const count = t => list.filter(e => e.type === t).length;
+    const rows = r => r.map(x => x.v + " (" + x.c + ")");
+    return {
+      period_days: days,
+      visits: count("view"), product_opens: count("product"), whatsapp_orders: count("order"),
+      searches_found: count("search"), searches_not_found: count("miss"), favorites_added: count("fav"), ushare_video_plays: count("video"),
+      searched_but_not_found: rows(topOf(list, "miss", 10)),
+      most_opened_products: rows(topOf(list, "product", 10)),
+      most_searched: rows(topOf(list, "search", 10)),
+      most_favorited: rows(topOf(list, "fav", 10)),
+      visit_sources: rows(topOf(list, "view", 6))
+    };
+  }
+};
+
 if ($("desk-pstats")) start();
 
 function start() {
@@ -14,15 +56,7 @@ function start() {
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function status(t) { $("ps-status").textContent = t || ""; $("ps-status").hidden = !t; }
 
-  function top(list, type, n) {
-    const m = new Map();
-    list.filter(e => e.type === type && e.v).forEach(e => {
-      const k = e.v.toLowerCase();
-      const x = m.get(k) || { v: e.v, c: 0 };
-      x.c++; m.set(k, x);
-    });
-    return [...m.values()].sort((a, b) => b.c - a.c).slice(0, n || 10);
-  }
+  const top = topOf;
   function fillList(id, rows, empty) {
     const ol = $(id);
     ol.textContent = "";
@@ -47,10 +81,7 @@ function start() {
     loading = true;
     status("عم نجيب الأرقام…");
     try {
-      const from = new Date(); from.setDate(from.getDate() - (days - 1));
-      const snap = await getDocs(query(collection(getFirestore(apps[0]), "site_events"), where("day", ">=", iso(from))));
-      const list = [];
-      snap.forEach(d => list.push(d.data()));
+      const list = await fetchEvents(days);
       const count = t => list.filter(e => e.type === t).length;
       const orders = list.filter(e => e.type === "order");
 

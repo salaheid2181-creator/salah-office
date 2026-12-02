@@ -607,9 +607,92 @@ function bubble(role, text) {
   div.className = "mgr-msg " + role;
   div.textContent = text;
   logEl.appendChild(div);
+  if (/^bot/.test(role) && text) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mgr-speak";
+    b.textContent = "🔊 اسمع";
+    b.setAttribute("aria-label", "اسمع الرد بالصوت");
+    b.addEventListener("click", () => speak(text, b));
+    logEl.appendChild(b);
+    if (role === "bot" && autoSpeak) { autoSpeak = false; speak(text, b); }
+  }
   logEl.scrollTop = logEl.scrollHeight;
   return div;
 }
+
+// ================= الصوت =================
+// 🔊 قراءة الرد: من صوت التلفون نفسو (ببلاش، بلا نت)
+let speakingBtn = null, autoSpeak = false;
+function arVoice() {
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  return vs.find(v => /^ar[-_]LB/i.test(v.lang)) || vs.find(v => /^ar[-_]SA/i.test(v.lang)) || vs.find(v => /^ar/i.test(v.lang)) || null;
+}
+if (window.speechSynthesis) speechSynthesis.getVoices(); // بعض التلفونات بتحمّل الأصوات متأخرة
+function cleanForSpeech(t) {
+  return String(t)
+    .replace(/https?:\/\/\S+/g, "رابط")
+    .replace(/[*_#>`|]/g, " ")
+    .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function stopSpeaking() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (speakingBtn) { speakingBtn.textContent = "🔊 اسمع"; speakingBtn.classList.remove("on"); speakingBtn = null; }
+}
+function speak(text, btn) {
+  if (!window.speechSynthesis) { SG.toast("تلفونك ما بيقدر يقرا بالصوت"); return; }
+  const same = speakingBtn === btn;
+  stopSpeaking();
+  if (same) return;
+  const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
+  const v = arVoice();
+  if (v) u.voice = v; else SG.toast("ما في صوت عربي عتلفونك، رح يقرا بأقرب صوت");
+  u.lang = v ? v.lang : "ar";
+  u.rate = 1;
+  u.onend = u.onerror = () => { if (speakingBtn === btn) stopSpeaking(); };
+  speakingBtn = btn;
+  btn.textContent = "⏹️ وقّف";
+  btn.classList.add("on");
+  speechSynthesis.speak(u);
+}
+
+// 🎤 الحكي بينكتب: من خدمة الصوت تبع المتصفح
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, usedVoice = false;
+function setListening(on) {
+  listening = on;
+  $("mgr-mic").setAttribute("aria-pressed", on ? "true" : "false");
+  $("mgr-mic").classList.toggle("on", on);
+  $("mgr-mic").textContent = on ? "⏹️" : "🎤";
+  $("mgr-listen").hidden = !on;
+}
+$("mgr-mic").addEventListener("click", () => {
+  if (!Rec) { SG.toast("هالمتصفح ما بيدعم الحكي. جرّب Chrome أو Safari"); return; }
+  if (listening && rec) { rec.stop(); return; }
+  stopSpeaking();
+  const input = $("mgr-input");
+  const base = input.value.trim();
+  rec = new Rec();
+  rec.lang = "ar-LB";
+  rec.interimResults = true;
+  rec.continuous = true;
+  rec.maxAlternatives = 1;
+  rec.onresult = e => {
+    let said = "";
+    for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+    input.value = (base ? base + " " : "") + said.trim();
+    usedVoice = true;
+  };
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") SG.toast("اسمح للمايك من إعدادات المتصفح وجرّب كمان مرة");
+    else if (e.error === "no-speech") SG.toast("ما سمعت شي، جرّب كمان مرة");
+    else if (e.error !== "aborted") SG.toast("ما زبط السماع، جرّب كمان مرة");
+  };
+  rec.onend = () => { setListening(false); input.focus(); };
+  try { rec.start(); setListening(true); }
+  catch (err) { setListening(false); SG.toast("ما زبط السماع، جرّب كمان مرة"); }
+});
 
 function addAction(label, href, onClick) {
   const a = document.createElement(href ? "a" : "button");
@@ -771,8 +854,11 @@ $("mgr-forget").addEventListener("click", () => {
 
 $("mgr-form").addEventListener("submit", e => {
   e.preventDefault();
+  if (listening && rec) rec.stop();
   const t = $("mgr-input").value;
   $("mgr-input").value = "";
+  if (usedVoice && t.trim()) autoSpeak = true;
+  usedVoice = false;
   ask(t);
 });
 $("mgr-input").addEventListener("keydown", e => {

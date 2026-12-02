@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=18">
+<link rel="stylesheet" href="assets/css/style.css?v=19">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -125,8 +125,10 @@
       </div>
       <form class="mgr-form" id="mgr-form" novalidate>
         <textarea id="mgr-input" rows="2" maxlength="2000" placeholder="احكي مع المدير... مثلاً: سجّل على أبو علي 500 ألف يوشير 22" aria-label="رسالتك للمدير"></textarea>
+        <button type="button" class="btn btn-outline mgr-mic" id="mgr-mic" aria-label="احكي بالصوت" aria-pressed="false">🎤</button>
         <button type="submit" class="btn btn-primary" id="mgr-send" aria-label="ابعت">ابعت</button>
       </form>
+      <p class="mgr-listen" id="mgr-listen" hidden>🎤 عم سمعك... احكي، واكبس 🎤 كمان مرة لما تخلص</p>
       <p class="muted mgr-cost" id="mgr-cost"></p>
     </div>
 
@@ -1073,22 +1075,22 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=18"></script>
-<script src="assets/js/appdata.js?v=18"></script>
-<script src="assets/js/admin.js?v=18"></script>
-<script src="assets/js/office.js?v=18"></script>
-<script src="assets/js/scene.js?v=18"></script>
-<script src="assets/js/customers.js?v=18"></script>
-<script src="assets/js/kitchen.js?v=18"></script>
-<script src="assets/js/dev.js?v=18"></script>
-<script src="assets/js/media.js?v=18"></script>
-<script src="assets/js/social.js?v=18"></script>
-<script src="assets/js/mp4mux.js?v=18"></script>
-<script src="assets/js/mp4fix.js?v=18"></script>
-<script src="assets/js/video.js?v=18"></script>
-<script src="assets/js/lock.js?v=18"></script>
-<script type="module" src="assets/js/manager.js?v=18"></script>
-<script type="module" src="assets/js/cloud.js?v=18"></script>
-<script type="module" src="assets/js/pagestats.js?v=18"></script>
+<script src="assets/js/common.js?v=19"></script>
+<script src="assets/js/appdata.js?v=19"></script>
+<script src="assets/js/admin.js?v=19"></script>
+<script src="assets/js/office.js?v=19"></script>
+<script src="assets/js/scene.js?v=19"></script>
+<script src="assets/js/customers.js?v=19"></script>
+<script src="assets/js/kitchen.js?v=19"></script>
+<script src="assets/js/dev.js?v=19"></script>
+<script src="assets/js/media.js?v=19"></script>
+<script src="assets/js/social.js?v=19"></script>
+<script src="assets/js/mp4mux.js?v=19"></script>
+<script src="assets/js/mp4fix.js?v=19"></script>
+<script src="assets/js/video.js?v=19"></script>
+<script src="assets/js/lock.js?v=19"></script>
+<script type="module" src="assets/js/manager.js?v=19"></script>
+<script type="module" src="assets/js/cloud.js?v=19"></script>
+<script type="module" src="assets/js/pagestats.js?v=19"></script>
 </body>
 </html>

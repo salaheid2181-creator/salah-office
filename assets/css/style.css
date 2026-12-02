@@ -1457,3 +1457,17 @@ html.locked header, html.locked main, html.locked footer { visibility: hidden; }
 .ps-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ps-count { background: var(--red-soft, rgba(122,12,40,.1)); color: var(--red); border-radius: 999px; padding: 2px 10px; font-weight: 800; min-width: 34px; text-align: center; }
 .ps-empty { justify-content: center; }
+
+/* ================= الصوت مع المدير ================= */
+.mgr-form .mgr-mic { padding: 6px 14px; font-size: 22px; }
+.mgr-form .mgr-mic.on { background: var(--red); color: #fff; border-color: var(--red); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px rgba(200,16,46,.2); } }
+@media (prefers-reduced-motion: reduce) { .mgr-form .mgr-mic.on { animation: none; } }
+.mgr-listen { margin: 8px 0 0; text-align: center; font-weight: 700; color: var(--red); font-size: 14px; }
+.mgr-speak {
+  align-self: flex-end; margin-top: -4px; min-height: 36px; padding: 4px 12px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  font: 700 13px Cairo, sans-serif; cursor: pointer;
+}
+.mgr-speak.on { color: var(--red); border-color: var(--red); }
+.mgr-speak:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }

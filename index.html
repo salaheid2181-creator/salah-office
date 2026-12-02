@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#7a0c28">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=13">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=14">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
   // إذا في رمز قفل، منخبّي المكتب لحتى ينكتب الرمز
@@ -76,6 +76,12 @@
       </button>
       <button type="button" class="desk emp-designer" role="tab" data-desk="dportfolio" data-jobs="dportfolio dpost" data-floor="dev" aria-selected="false">
         <b>🖼️ المعرض والتسويق</b>
+      </button>
+      <button type="button" class="desk emp-editor" role="tab" data-desk="mrequests" data-jobs="mrequests mcalendar" data-floor="media" aria-selected="false">
+        <b>🎬 المونتير</b><span class="desk-count" id="count-mrequests"></span>
+      </button>
+      <button type="button" class="desk emp-mdesigner" role="tab" data-desk="mcards" data-jobs="mcards mannounce" data-floor="media" aria-selected="false">
+        <b>🕌 المصمّمة</b><span class="desk-count" id="count-mcalendar"></span>
       </button>
       <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener" aria-label="المدخل: صفحة الزبائن، بتفتح بصفحة جديدة" hidden>
         <b>🚪 المدخل</b>
@@ -877,6 +883,126 @@
     </div>
   </section>
 
+  <!-- ============ المونتاج: الطلبات ============ -->
+  <section class="desk-panel" id="desk-mrequests" hidden>
+    <div class="card">
+      <h1>🎬 طلبات المونتاج</h1>
+      <p class="muted">فيديوهات الجامع والأمور الدينية: شو المطلوب، ولمين، وإيمتى لازم يخلص.</p>
+      <div class="log-stats" id="mr-stats"></div>
+      <button type="button" class="btn btn-primary" id="mr-new">+ طلب جديد</button>
+    </div>
+    <form class="card" id="mr-form" novalidate hidden>
+      <h2>طلب جديد</h2>
+      <label class="f" for="mr-title">شو الفيديو؟</label>
+      <input type="text" class="office-input" id="mr-title" maxlength="80" autocomplete="off" placeholder="مثلاً: درس الجمعة عن الصبر">
+      <label class="f" for="mr-type">النوع</label>
+      <select class="office-select" id="mr-type">
+        <option>درس</option><option>خطبة جمعة</option><option>تلاوة</option><option>محاضرة</option><option>مناسبة دينية</option><option>إعلان نشاط</option><option>غير شي</option>
+      </select>
+      <label class="f" for="mr-for">لمين؟</label>
+      <input type="text" class="office-input" id="mr-for" maxlength="60" autocomplete="off" placeholder="مثلاً: جامع الإمام علي">
+      <label class="f" for="mr-sheikh">الشيخ أو المحاضر <span class="opt">(اختياري)</span></label>
+      <input type="text" class="office-input" id="mr-sheikh" maxlength="60" autocomplete="off">
+      <label class="f" for="mr-phone">رقم للتواصل <span class="opt">(اختياري)</span></label>
+      <input type="tel" class="office-input" id="mr-phone" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="03123456" dir="ltr">
+      <label class="f" for="mr-due">لازم يخلص قبل</label>
+      <input type="date" class="office-input" id="mr-due" dir="ltr">
+      <label class="f" for="mr-note">ملاحظات <span class="opt">(وين الملفات، شو المدة، ...)</span></label>
+      <input type="text" class="office-input" id="mr-note" maxlength="160" autocomplete="off">
+      <p class="err" id="mr-err" hidden></p>
+      <div class="stack">
+        <button type="submit" class="btn btn-primary">احفظ</button>
+        <button type="button" class="btn btn-outline" id="mr-cancel">إلغاء</button>
+      </div>
+    </form>
+    <div class="card">
+      <div class="chips-row" role="group" aria-label="فرز الطلبات">
+        <button type="button" class="chip-btn" data-mrfilter="open" aria-pressed="true">لسا</button>
+        <button type="button" class="chip-btn" data-mrfilter="all" aria-pressed="false">الكل</button>
+      </div>
+      <ul class="k-list" id="mr-list"></ul>
+      <p class="muted center" id="mr-empty"></p>
+    </div>
+  </section>
+
+  <!-- ============ المونتاج: المناسبات ============ -->
+  <section class="desk-panel" id="desk-mcalendar" hidden>
+    <div class="card">
+      <h1>🌙 المناسبات الجاية</h1>
+      <p class="muted" id="mc-today"></p>
+      <ul class="k-list" id="mc-list"></ul>
+      <p class="hint">المواعيد محسوبة بتقويم أم القرى، وممكن تفرق يوم حسب رؤية الهلال بلبنان.</p>
+    </div>
+  </section>
+
+  <!-- ============ المونتاج: بطاقات وتهاني ============ -->
+  <section class="desk-panel" id="desk-mcards" hidden>
+    <div class="card">
+      <h1>🕌 بطاقات وتهاني</h1>
+      <p class="muted">بطاقة بتصميم إسلامي، جاهزة للستوري والواتساب والفيسبوك.</p>
+      <label class="f" for="mk-type">البطاقة</label>
+      <select class="office-select" id="mk-type">
+        <option value="ramadan">رمضان كريم</option>
+        <option value="fitr">عيد فطر مبارك</option>
+        <option value="adha">عيد أضحى مبارك</option>
+        <option value="jumuah">جمعة مباركة</option>
+        <option value="mawlid">المولد النبوي الشريف</option>
+        <option value="hijri">رأس السنة الهجرية</option>
+        <option value="custom">نص من عندك (آية، حديث، دعاء)</option>
+      </select>
+      <div id="mk-custom" hidden>
+        <label class="f" for="mk-text">النص</label>
+        <textarea class="out-box" id="mk-text" rows="4" maxlength="400" placeholder="اكتب النص متل ما هو، وتأكّد منو قبل النشر"></textarea>
+        <label class="f" for="mk-src">المصدر <span class="opt">(مثلاً: سورة البقرة، آية 286)</span></label>
+        <input type="text" class="office-input" id="mk-src" maxlength="80" autocomplete="off">
+      </div>
+      <label class="f" for="mk-from">من مين؟ <span class="opt">(اختياري)</span></label>
+      <input type="text" class="office-input" id="mk-from" maxlength="50" autocomplete="off" placeholder="مثلاً: جامع الإمام علي">
+      <div class="chips-row" role="group" aria-label="المقاس">
+        <button type="button" class="chip-btn" data-mkformat="square" aria-pressed="true">مربّع (فيسبوك)</button>
+        <button type="button" class="chip-btn" data-mkformat="story" aria-pressed="false">ستوري</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="mk-canvas" width="1080" height="1080" aria-label="معاينة البطاقة"></canvas></div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="mk-download">نزّل البطاقة</button>
+        <button type="button" class="btn btn-outline" id="mk-share" hidden>شارك البطاقة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ المونتاج: إعلان درس أو نشاط ============ -->
+  <section class="desk-panel" id="desk-mannounce" hidden>
+    <div class="card">
+      <h1>📢 إعلان درس أو نشاط</h1>
+      <p class="muted">عبّي التفاصيل، وبيطلعلك إعلان مرتّب صورة ونص.</p>
+      <label class="f" for="ma-kind">النوع</label>
+      <select class="office-select" id="ma-kind"><option>درس</option><option>محاضرة</option><option>حلقة قرآن</option><option>أمسية دينية</option><option>نشاط</option></select>
+      <label class="f" for="ma-title">العنوان</label>
+      <input type="text" class="office-input" id="ma-title" maxlength="60" autocomplete="off" placeholder="مثلاً: فضل الصبر">
+      <label class="f" for="ma-sheikh">الشيخ أو المحاضر</label>
+      <input type="text" class="office-input" id="ma-sheikh" maxlength="50" autocomplete="off">
+      <label class="f" for="ma-when">اليوم والساعة</label>
+      <input type="text" class="office-input" id="ma-when" maxlength="60" autocomplete="off" placeholder="مثلاً: الجمعة بعد صلاة العشاء">
+      <label class="f" for="ma-where">المكان</label>
+      <input type="text" class="office-input" id="ma-where" maxlength="60" autocomplete="off" placeholder="مثلاً: جامع الإمام علي">
+      <div class="chips-row" role="group" aria-label="المقاس">
+        <button type="button" class="chip-btn" data-maformat="square" aria-pressed="true">مربّع (فيسبوك)</button>
+        <button type="button" class="chip-btn" data-maformat="story" aria-pressed="false">ستوري</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="ma-canvas" width="1080" height="1080" aria-label="معاينة الإعلان"></canvas></div>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="ma-download">نزّل الإعلان</button>
+        <button type="button" class="btn btn-outline" id="ma-share" hidden>شارك الإعلان</button>
+      </div>
+      <label class="f" for="ma-out">النص</label>
+      <textarea class="out-box" id="ma-out" rows="7"></textarea>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" data-copy-from="ma-out">نسخ النص</button>
+        <a class="btn btn-wa" data-wa-from="ma-out" href="#" target="_blank" rel="noopener">افتح بواتساب</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ المطبخ: صنف اليوم ============ -->
   <section class="desk-panel" id="desk-kspecial" hidden>
     <div class="card">
@@ -922,19 +1048,20 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/js/common.js?v=13"></script>
-<script src="assets/js/appdata.js?v=13"></script>
-<script src="assets/js/admin.js?v=13"></script>
-<script src="assets/js/office.js?v=13"></script>
-<script src="assets/js/scene.js?v=13"></script>
-<script src="assets/js/customers.js?v=13"></script>
-<script src="assets/js/kitchen.js?v=13"></script>
-<script src="assets/js/dev.js?v=13"></script>
-<script src="assets/js/social.js?v=13"></script>
-<script src="assets/js/mp4mux.js?v=13"></script>
-<script src="assets/js/mp4fix.js?v=13"></script>
-<script src="assets/js/video.js?v=13"></script>
-<script src="assets/js/lock.js?v=13"></script>
-<script type="module" src="assets/js/manager.js?v=13"></script>
+<script src="assets/js/common.js?v=14"></script>
+<script src="assets/js/appdata.js?v=14"></script>
+<script src="assets/js/admin.js?v=14"></script>
+<script src="assets/js/office.js?v=14"></script>
+<script src="assets/js/scene.js?v=14"></script>
+<script src="assets/js/customers.js?v=14"></script>
+<script src="assets/js/kitchen.js?v=14"></script>
+<script src="assets/js/dev.js?v=14"></script>
+<script src="assets/js/media.js?v=14"></script>
+<script src="assets/js/social.js?v=14"></script>
+<script src="assets/js/mp4mux.js?v=14"></script>
+<script src="assets/js/mp4fix.js?v=14"></script>
+<script src="assets/js/video.js?v=14"></script>
+<script src="assets/js/lock.js?v=14"></script>
+<script type="module" src="assets/js/manager.js?v=14"></script>
 </body>
 </html>

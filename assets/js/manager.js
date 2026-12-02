@@ -65,7 +65,8 @@ const DESKS = {
   ushare: "📶 اليوشير", customers: "📒 الزبائن والديون", tasks: "📋 المهام", replies: "💬 ردود جاهزة",
   marketing: "📣 التسويق", social: "📱 السوشيال", video: "🎬 استوديو الفيديو", check: "🔍 فحص المتجر", report: "📊 التقرير والسجل",
   kmenu: "🍽️ منيو المطبخ", kcost: "🧮 كلفة المطبخ", korders: "🧾 طلبيات المطبخ", kspecial: "⭐ صنف اليوم",
-  dprojects: "💼 مشاريع البرمجة", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان البرمجة"
+  dprojects: "💼 مشاريع البرمجة", dquote: "🧾 عرض سعر", dportfolio: "🖼️ أعمالنا", dpost: "📣 إعلان البرمجة",
+  mrequests: "🎬 طلبات المونتاج", mcalendar: "🌙 المناسبات", mcards: "🕌 بطاقات وتهاني", mannounce: "📢 إعلان درس"
 };
 function openDeskButton(name, label) {
   addAction(label || ("افتح " + DESKS[name]), null, () => { SGOffice.showDesk(name); $("desk-" + name).scrollIntoView({ behavior: "smooth" }); });
@@ -495,6 +496,53 @@ const TOOLS = [
     }
   },
   {
+    name: "media_requests",
+    description: "طلبات قسم المونتاج الديني (فيديوهات للجامع): action=list بيرجّع الطلبات يلي لسا (all=true للكل). action=add بيزيد طلب (title، for = لمين متل اسم الجامع، type متل درس/خطبة جمعة/تلاوة/محاضرة/مناسبة دينية/إعلان نشاط، sheikh اختياري، phone اختياري، due بصيغة YYYY-MM-DD، note). action=status بيغيّر الحالة (title، status: new/editing/ready/delivered). زيد بس إذا طلب صاحب الشغل.",
+    input_schema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "add", "status"] }, all: { type: "boolean" },
+        title: { type: "string" }, for: { type: "string" }, type: { type: "string" }, sheikh: { type: "string" }, phone: { type: "string" },
+        due: { type: "string" }, note: { type: "string" }, status: { type: "string", enum: ["new", "editing", "ready", "delivered"] }
+      },
+      required: ["action"],
+      additionalProperties: false
+    },
+    run(i) {
+      const M = window.SGMedia;
+      if (!M) return { error: "قسم المونتاج مش جاهز" };
+      const all = M.requests();
+      const show = r => ({ title: r.title, type: r.type, for: r.for, sheikh: r.sheikh, due: r.due, due_note: M.dueText(r), status: M.status[r.status] });
+      if (i.action === "list") return all.filter(r => i.all || r.status !== "delivered").map(show);
+      const title = String(i.title || "").trim();
+      if (!title) return { error: "شو الفيديو؟" };
+      if (i.action === "add") {
+        const who = String(i.for || "").trim();
+        if (!who) return { error: "لمين الفيديو؟" };
+        let phone = "";
+        if (i.phone) { phone = SG.normalizeNumber(i.phone); if (!phone) return { error: "الرقم مش صحيح" }; }
+        const r = M.add({ title, for: who, type: i.type || "غير شي", sheikh: String(i.sheikh || ""), phone, due: /^\d{4}-\d{2}-\d{2}$/.test(i.due || "") ? i.due : "", note: String(i.note || "") });
+        return { ok: true, request: show(r) };
+      }
+      const hit = all.filter(r => norm(r.title + " " + r.for).indexOf(norm(title)) >= 0);
+      if (!hit.length) return { error: "ما لقيت الطلب", requests: all.map(r => r.title) };
+      if (hit.length > 1) return { error: "في أكتر من طلب، حدّد", matches: hit.map(r => r.title) };
+      if (!i.status) return { error: "لأي حالة؟" };
+      M.set(hit[0].id, r => { r.status = i.status; });
+      return { ok: true, request: hit[0].title, status: M.status[i.status] };
+    }
+  },
+  {
+    name: "media_occasions",
+    description: "المناسبات الدينية الجاية بالتقويم الهجري (أم القرى) مع تاريخها الميلادي وقديش باقي: رأس السنة الهجرية، عاشوراء، المولد، الإسراء والمعراج، النصف من شعبان، رمضان، ليلة القدر، عيد الفطر، عرفة، عيد الأضحى. المواعيد ممكن تفرق يوم حسب رؤية الهلال.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    run() {
+      const M = window.SGMedia;
+      if (!M) return { error: "قسم المونتاج مش جاهز" };
+      return M.occasions().slice(0, 10).map(o => ({ name: o.name, date: o.date, hijri: o.hijri, days_left: o.days }));
+    }
+  },
+  {
     name: "open_desk",
     description: "بيطلّع زر بيفتح مكتب معيّن، إذا صاحب المحل بدو يشتغل فيه بإيدو أو إذا الشغلة ما إلها أداة. desk: ushare, customers, tasks, replies, marketing, social, video, check, report.",
     input_schema: { type: "object", properties: { desk: { type: "string", enum: Object.keys(DESKS) } }, required: ["desk"], additionalProperties: false },
@@ -518,8 +566,9 @@ const TOOLS = [
 ];
 
 // ================= التعليمات =================
-const SYSTEM = `إنت "المدير" تبع Salah Group بلبنان. Salah Group إلها أقسام: التلفونات (كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات)، والمطبخ (أصناف أكل وطلبيات)، والبرمجة (تطبيقات ومواقع)، والمونتاج الديني (فيديوهات للجامع). قسم المونتاج لسا قيد التجهيز وما إلو أدوات. صاحب الشغل بيحكي معك من تلفونو.
+const SYSTEM = `إنت "المدير" تبع Salah Group بلبنان. Salah Group إلها أقسام: التلفونات (كروت وتشريج ألفا وتاتش، يوشير وباقات إنترنت، كفرات وأكسسوارات)، والمطبخ (أصناف أكل وطلبيات)، والبرمجة (تطبيقات ومواقع)، والمونتاج الديني (فيديوهات للجامع). كل الأقسام إلها أدوات. صاحب الشغل بيحكي معك من تلفونو.
 - للمطبخ: kitchen_menu للأصناف، kitchen_orders للطلبيات. ما تخلط أسعار المطبخ بأسعار التلفونات.
+- للمونتاج الديني: media_requests للطلبات، media_occasions للمناسبات الجاية. للبطاقات والتهاني أو إعلان درس استعمل open_desk (mcards، mannounce). ما تألّف آيات ولا أحاديث أبداً: إذا بدو نص ديني، خلّيه يكتبو هو. احكي بأدب واحترام بالأمور الدينية.
 - للبرمجة: dev_projects للمشاريع. لعرض سعر أو أعمالنا أو إعلان البرمجة استعمل open_desk (dquote، dportfolio، dpost).
 
 شغلك:

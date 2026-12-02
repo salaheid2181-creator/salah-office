@@ -12,7 +12,7 @@
     { key: "phones",  n: 4, icon: "📱", name: "التلفونات", color: "#8a1030" },
     { key: "kitchen", n: 3, icon: "🍽️", name: "المطبخ",   color: "#e07a1f" },
     { key: "dev",     n: 2, icon: "💻", name: "البرمجة",  color: "#2f5fb0" },
-    { key: "media",   n: 1, icon: "🎬", name: "المونتاج", color: "#1f7a5a", soon: true }
+    { key: "media",   n: 1, icon: "🎬", name: "المونتاج", color: "#1f7a5a" }
   ];
   function floorOf(k) { for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].key === k) return FLOORS[i]; return null; }
 
@@ -221,6 +221,8 @@
     accounts:  { skin: "#f1c27d", hair: "#3a2a1a", style: "short", shirt: "#2f6fb0", extra: "glasses" },
     office:    { skin: "#ffdbac", hair: "#6b4a8a", style: "hijab", shirt: "#7a4fb0" },
     chef:      { skin: "#e8b27d", hair: "#3a2416", style: "short", shirt: "#f7f7f7", extra: "chefhat", beard: true },
+    editor:    { skin: "#e0ac69", hair: "#2b1d14", style: "short", shirt: "#1f7a5a" },
+    mdesigner: { skin: "#f1c27d", hair: "#1f3a30", style: "hijab", shirt: "#c9a15a" },
     pm:        { skin: "#c68642", hair: "#1a1a1a", style: "short", shirt: "#2f5fb0" },
     designer:  { skin: "#ffdbac", hair: "#3a2416", style: "hijab", shirt: "#1f7a8a" },
     clerk:     { skin: "#f3cfa7", hair: "#5a3a1a", style: "bun", shirt: "#e07a1f" },
@@ -327,14 +329,18 @@
       for (var k = 0; k < 2; k++) star += '<rect x="-14" y="-14" width="28" height="28" transform="rotate(' + (k * 45) + ')" fill="none" stroke="#c9a15a" stroke-width="2.2"/>';
       s += '<g transform="matrix(0.866 -0.5 0 1 ' + st[0] + " " + st[1] + ')">' + star + '<circle r="6" fill="#c9a15a"/></g>';
       s += quadL(5.6, 10, 2.6, 4, "#1f7a5a") + wallTextL(7.8, 3.15, "Salah Group · ميديا", 12, "#fff");
-      // طاولة المونتاج: شاشات عليها تايملاين
-      s += station({ x: 3.6, y: 4.6, w: 5, front: false, dual: true, screen: EDIT, chair: DARK }).svg;
+      // طاولة المونتاج: المونتير قدام شاشات التايملاين
+      var ed = station({ x: 3.6, y: 4.6, w: 5, front: false, dual: true, screen: EDIT, chair: DARK, staff: STAFF.editor, key: "editor" });
+      s += ed.svg;
+      // المصمّمة عطاولتها
+      var ds = station({ x: 9.4, y: 9.8, front: true, staff: STAFF.mdesigner, key: "mdesigner", chair: DARK, prop: function (x, y) { return mug(x + .3, y + .3, "#c9a15a"); } });
+      s += ds.svg;
       // كاميرا عالستاند وضو
-      var cx = 11.2, cy = 9.5;
+      var cx = 12.6, cy = 6.4;
       s += cube(cx - .05, cy - .05, 0, .1, .1, 3, LEG) + cube(cx - .45, cy - .3, 3, .9, .6, .55, DARK) + disc(cx + .45, cy, 3.25, .18, "#8ab4f8");
       s += cube(2.35, 9.95, 0, .1, .1, 3.2, LEG) + cube(1.8, 9.6, 3.2, 1.2, .8, .9, ["#fff", "#ddd", "#f2f2f2"]);
-      s += cube(8.4, 11.6, 0, 4, 1.2, 1.1, ["#5a3a20", "#3a2414", "#4a2e18"]) + cube(8.4, 12.5, 1.1, 4, .35, 1, ["#5a3a20", "#3a2414", "#4a2e18"]);
-      return { svg: s, spots: {} };
+      s += cube(1.4, 11.6, 0, 4, 1.2, 1.1, ["#5a3a20", "#3a2414", "#4a2e18"]) + cube(1.4, 12.5, 1.1, 4, .35, 1, ["#5a3a20", "#3a2414", "#4a2e18"]);
+      return { svg: s, spots: { editor: ed.head, mdesigner: ds.head } };
     }
   };
 
@@ -504,7 +510,9 @@
     app_issues: ["check", "شو الغلطات بالتطبيق؟"],
     kitchen_menu: ["kmenu", "يا شيف، شو عنا بالمنيو؟"],
     kitchen_orders: ["korders", "سجّلي الطلبية"],
-    dev_projects: ["dprojects", "شو وضع المشاريع؟"]
+    dev_projects: ["dprojects", "شو وضع المشاريع؟"],
+    media_requests: ["mrequests", "شو طلبات المونتاج؟"],
+    media_occasions: ["mcalendar", "شو المناسبات الجاية؟"]
   };
   var sayTimer = null;
   function bossSays(text, ms) {

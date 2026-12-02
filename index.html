@@ -42,12 +42,11 @@
 
 <main>
 
-  <button type="button" class="btn btn-outline back-boss" id="back-boss">↩ رجوع للمدير</button>
 
   <!-- المكاتب -->
   <div class="desk-grid" role="tablist" aria-label="المكاتب">
     <button type="button" class="desk desk-boss" role="tab" data-desk="manager" aria-selected="true">
-      <span class="desk-icon" aria-hidden="true">👔</span><b>المدير</b><span class="desk-count" id="count-manager"></span>
+      <span class="desk-icon" aria-hidden="true">👔</span><b>المدير</b><span class="desk-count" id="count-manager"></span><span class="boss-away">💤 برا، اكبس لتناديه</span>
     </button>
     <button type="button" class="desk" role="tab" data-desk="ushare" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">📶</span><b>اليوشير</b><span class="desk-count" id="count-ushare"></span>
@@ -76,6 +75,9 @@
     <button type="button" class="desk" role="tab" data-desk="report" aria-selected="false">
       <span class="desk-icon" aria-hidden="true">📊</span><b>التقرير والسجل</b><span class="desk-count" id="count-report"></span>
     </button>
+    <a class="door" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener">
+      <span class="desk-icon" aria-hidden="true">🚪</span><b>صفحة الزبائن ↗</b>
+    </a>
   </div>
 
   <p class="product-status" id="app-status" role="status" hidden></p>
@@ -627,12 +629,6 @@
     </div>
   </section>
 
-  <!-- ============ مكاتب الموظفين ============ -->
-  <section class="card staff">
-    <h2>🪑 مكاتب الموظفين</h2>
-    <p class="muted">المكتب جاهز لموظفين ذكاء اصطناعي: خدمة زبائن، وتسويق، وتقارير. هلّق المكاتب فاضية وكل شي ببلاش. لمّا تقرّر، منحط الموظفين بمكاتبن.</p>
-  </section>
-
   <!-- ============ قفل المكتب ============ -->
   <details class="card settings" id="pin-settings">
     <summary>⚙️ قفل المكتب برمز</summary>
@@ -649,7 +645,6 @@
     <p class="hint">الرمز بيمنع حدا يفتح المكتب عهالتلفون. مش حماية كاملة، لأنو الموقع ما إلو سيرفر. إذا نسيت الرمز، امحي بيانات الموقع من إعدادات المتصفح.</p>
   </details>
 
-  <a class="text-link" href="https://salaheid2181-creator.github.io/ushare/" target="_blank" rel="noopener">شوف صفحة الزبائن ↗</a>
 </main>
 
 <footer>© Salah Group</footer>

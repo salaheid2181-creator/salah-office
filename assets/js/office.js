@@ -73,12 +73,15 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
-  $("back-boss").addEventListener("click", function () {
-    showDesk("manager");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  // كبسة على مكتب: بيفتح شغلو تحت أرض المكتب. المدير وهو "برا" بتناديه (بيرجع وضع المدير).
   desks.forEach(function (d) {
-    d.addEventListener("click", function () { showDesk(d.getAttribute("data-desk")); });
+    d.addEventListener("click", function () {
+      var name = d.getAttribute("data-desk");
+      if (name === "manager" && document.body.classList.contains("mode-me")) setMode("boss");
+      else showDesk(name);
+      var panel = $("desk-" + name);
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   });
 
   // ================= نسخ وواتساب لأي خانة نص =================
